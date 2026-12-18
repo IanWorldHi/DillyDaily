@@ -34,3 +34,20 @@ Decided with the product owner over several rounds of demos (Dec 2026).
 
 Check every text/background pair at 4.5:1 (3:1 for 24px+ display text) and adjust shades within
 the same hue if one fails; note any change here.
+
+### Contrast adjustments (Dec 2026)
+`src/ui/theme/themes.css` is the implementation and `src/ui/theme/themes.test.ts` checks every text
+pair at 4.5:1 and the focus rings at 3:1. These shades were darkened within their hue to pass:
+
+| theme | token(s) | was | now | pair that failed |
+|---|---|---|---|---|
+| pocket-light | chip 2, ribbon, active button | #c8462f | #b53d27 | on-button #f4ecd2 (4.06) |
+| pocket-dark | active button | #ff3d9a | #c81d76 | on-button #fff7f8 (3.12) |
+| ink-paper | chip 2, accent, active button | #e63a2e | #cf2e24 | #fafafa (4.02) |
+| midnight | chip 1, button | #2b8ad9 | #1f6db0 | #f2efe6 (3.18) |
+| midnight | chip 2, active button | #ec4b3c | #c23628 | #f2efe6 (3.24) |
+
+Card backs keep the original shades (no text sits on them). Tokens added beyond the table above:
+`--dd-on-ribbon` (pocket-light #fffaf0, pocket-dark #07060f, ink-paper #fafafa, midnight #f2efe6),
+`--dd-focus` (ring on the table: #1d1b16 / #33e1ff / #fafafa / #f4a62a), `--dd-focus-card` (ring
+inside cards and panels: #1d1b16 / #c81d76 / #cf2e24 / #1f6db0) and `--dd-title-shadow`.
