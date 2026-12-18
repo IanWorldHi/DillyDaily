@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_DAILY_IDS } from '../lib/catalog';
-import { __setBackend, createMemoryBackend, onChange, sync } from './storage';
+import { __setBackend, createMemoryBackend, local, onChange, sync } from './storage';
 import { makeResult } from './schema';
 import {
-  addCustomGame, addDaily, addResult, allGames, getArcade, getProfile, getResults, getSettings,
-  moveDaily, recordArcadeRun, removeDaily, removeResult,
+  addCustomGame, addDaily, addResult, allGames, clearAll, getArcade, getProfile, getResults,
+  getSettings, isQuotaError, mergeArcade, mergeResults, moveDaily, recordArcadeRun, removeDaily,
+  removeResult, saveSettings,
 } from './repo';
 
 const result = (over = {}) => ({
@@ -149,5 +150,58 @@ describe('profile & arcade', () => {
     expect(await recordArcadeRun(10)).toEqual({ high: 10, isNew: true });
     expect(await recordArcadeRun(4)).toEqual({ high: 10, isNew: false });
     expect(await getArcade()).toEqual({ high: 10, plays: 2 });
+  });
+});
+
+describe('hardening', () => {
+  it('reads corrupt storage as defaults instead of throwing', async () => {
+    await sync.set('settings', { dailies: 'nope', theme: 'neon', customGames: [{ id: 'x' }] });
+    await local.set('results', [result(), { id: 'half' }, null]);
+    await local.set('arcade', 'lots');
+    await local.set('profile', { playerId: '' });
+    expect(await getSettings()).toMatchObject({ dailies: DEFAULT_DAILY_IDS, theme: 'pocket-light', customGames: [] });
+    expect(await getResults()).toHaveLength(1);
+    expect(await getArcade()).toEqual({ high: 0, plays: 0 });
+    expect((await getProfile()).playerId).not.toBe('');
+  });
+
+  it('drops corrupt results on the next write', async () => {
+    await local.set('results', [{ id: 'half' }]);
+    await addResult(result());
+    expect(await local.get('results')).toHaveLength(1);
+  });
+
+  it('refuses settings bigger than one sync item, with a quota error', async () => {
+    const huge = { ...(await getSettings()), dailies: Array.from({ length: 900 }, (_, i) => `game-${i}`) };
+    const err = await saveSettings(huge).catch((e: unknown) => e);
+    expect(isQuotaError(err)).toBe(true);
+    expect(isQuotaError(new Error('MAX_WRITE_OPERATIONS_PER_HOUR quota exceeded'))).toBe(true);
+    expect(isQuotaError(new Error('other'))).toBe(false);
+  });
+
+  it('mergeResults adds only new results and keeps stored copies', async () => {
+    await addResult(result({ id: 'a' }));
+    const added = await mergeResults([
+      result({ id: 'b', score: 1 }),
+      result({ id: 'c', puzzleId: '1972', dayKey: '2026-12-18' }),
+      result({ id: 'd', gameId: 'mini', puzzleId: '2026-12-18', dayKey: '2026-12-18', source: 'manual' }),
+      result({ id: 'e', gameId: 'mini', puzzleId: 'p9', dayKey: '2026-12-18' }), // same day as manual d
+    ]);
+    expect(added).toBe(2);
+    expect((await getResults()).map((r) => r.id)).toEqual(['a', 'c', 'd']);
+  });
+
+  it('mergeArcade keeps the higher of each stat', async () => {
+    await recordArcadeRun(10);
+    expect(await mergeArcade({ high: 5, plays: 9 })).toEqual({ high: 10, plays: 9 });
+  });
+
+  it('clearAll wipes both areas and makes a new player id', async () => {
+    const before = await getProfile();
+    await addResult(result());
+    await clearAll();
+    expect(await getResults()).toEqual([]);
+    expect(await sync.get('settings')).toBeUndefined();
+    expect((await getProfile()).playerId).not.toBe(before.playerId);
   });
 });

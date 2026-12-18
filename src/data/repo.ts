@@ -2,32 +2,25 @@
 // sync:  settings = { dailies: string[] (ordered game ids), customGames: Game[], theme, onboarded }
 // local: results: Result[], profile: { playerId, createdAt }, arcade: { high, plays }
 //
-// Writes are read-modify-write without a lock. Popup and background could in theory interleave
-// two writes and lose one; each update is a single short async step, so in practice they don't.
+// Writes are read-modify-write, so two must never interleave. Only the background calls this
+// module, and it runs every call inside its serial write queue (background/queue.ts); extension
+// pages read through ./read.ts. Reads validate what they find, so corrupt storage never throws.
 
 import type { ArcadeStats, Better, Game, Profile, Result, Settings } from '../shared/types';
-import { CATALOG, DEFAULT_DAILY_IDS } from '../lib/catalog';
+import { toSettings } from '../shared/validate';
+import { CATALOG } from '../lib/catalog';
 import { local, sync } from './storage';
-import { migrate, newId } from './schema';
-import type { StoredResult } from './schema';
+import { newId } from './schema';
+import { defaultSettings, readArcade, readResults } from './read';
 
 const CUSTOM_COLOR = '#8a8f98';
+// chrome.storage.sync.QUOTA_BYTES_PER_ITEM; Chrome counts the key plus the JSON value.
+const SYNC_ITEM_BYTES = 8192;
 
-// What each key holds. Only this module writes these keys, so reads are typed by key rather
-// than re-validated. Stored settings may predate newer fields, hence Partial.
-interface SyncData {
-  settings: Partial<Settings>;
+/** True for Chrome's storage quota errors (and our own pre-check, which uses the same wording). */
+export function isQuotaError(err: unknown): boolean {
+  return err instanceof Error && /QUOTA_BYTES|MAX_WRITE_OPERATIONS|MAX_ITEMS/.test(err.message);
 }
-interface LocalData {
-  results: StoredResult[];
-  profile: Profile;
-  arcade: ArcadeStats;
-}
-
-const readSync = <K extends keyof SyncData>(key: K) =>
-  sync.get(key) as Promise<SyncData[K] | undefined>;
-const readLocal = <K extends keyof LocalData>(key: K) =>
-  local.get(key) as Promise<LocalData[K] | undefined>;
 
 export function allGames(settings?: Pick<Settings, 'customGames'> | null): Game[] {
   return [...CATALOG, ...(settings?.customGames ?? [])];
@@ -36,31 +29,22 @@ export function allGames(settings?: Pick<Settings, 'customGames'> | null): Game[
 // ---- settings ----
 
 export async function getSettings(): Promise<Settings> {
-  const stored = await readSync('settings');
-  if (stored) {
-    return {
-      dailies: stored.dailies ?? [],
-      customGames: stored.customGames ?? [],
-      theme: stored.theme ?? 'pocket-light',
-      onboarded: stored.onboarded ?? false,
-    };
-  }
+  const stored = await sync.get('settings');
+  if (stored !== undefined) return toSettings(stored, defaultSettings());
   // Persist defaults on first read so later catalog changes don't silently alter the list.
-  const defaults: Settings = {
-    dailies: [...DEFAULT_DAILY_IDS],
-    customGames: [],
-    theme: 'pocket-light',
-    onboarded: false,
-  };
+  const defaults = defaultSettings();
   await saveSettings(defaults);
   return defaults;
 }
 
+/** Throws a quota error (see isQuotaError) when the settings won't fit in one sync item. */
 export async function saveSettings(settings: Settings): Promise<void> {
+  const bytes = new TextEncoder().encode('settings' + JSON.stringify(settings)).length;
+  if (bytes > SYNC_ITEM_BYTES) throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded');
   await sync.set('settings', settings);
 }
 
-async function updateSettings(fn: (settings: Settings) => Settings): Promise<Settings> {
+export async function updateSettings(fn: (settings: Settings) => Settings): Promise<Settings> {
   const next = fn(await getSettings());
   await saveSettings(next);
   return next;
@@ -144,17 +128,17 @@ export async function addCustomGame({ name, url = '', better }: NewCustomGame): 
 
 // ---- results ----
 
-export async function getResults(): Promise<Result[]> {
-  return ((await readLocal('results')) ?? []).map(migrate);
+export function getResults(): Promise<Result[]> {
+  return readResults();
 }
 
-async function updateResults(fn: (results: StoredResult[]) => StoredResult[]): Promise<void> {
-  const results = (await readLocal('results')) ?? [];
+async function updateResults(fn: (results: Result[]) => Result[]): Promise<void> {
+  const results = await getResults();
   const next = fn(results);
   if (next !== results) await local.set('results', next);
 }
 
-const isDuplicate = (a: StoredResult, b: StoredResult) =>
+const isDuplicate = (a: Result, b: Result) =>
   a.gameId === b.gameId &&
   (a.puzzleId === b.puzzleId ||
     ((a.source === 'manual' || b.source === 'manual') && a.dayKey === b.dayKey));
@@ -166,13 +150,13 @@ export async function addResult(
   result: Result,
 ): Promise<{ added: boolean; duplicate: boolean; result: Result }> {
   // Widened with `as` so TS doesn't narrow it to null: it is assigned inside the callback.
-  let existing = null as StoredResult | null;
+  let existing = null as Result | null;
   await updateResults((results) => {
     existing = results.find((r) => isDuplicate(r, result)) ?? null;
     return existing ? results : [...results, result];
   });
   return existing
-    ? { added: false, duplicate: true, result: migrate(existing) }
+    ? { added: false, duplicate: true, result: existing }
     : { added: true, duplicate: false, result };
 }
 
@@ -181,9 +165,7 @@ export function removeResult(id: string): Promise<void> {
 }
 
 /** Removes every result matching `predicate`; resolves to how many were removed. */
-export async function removeResultsWhere(
-  predicate: (result: StoredResult) => boolean,
-): Promise<number> {
+export async function removeResultsWhere(predicate: (result: Result) => boolean): Promise<number> {
   let removed = 0;
   await updateResults((results) => {
     const kept = results.filter((r) => !predicate(r));
@@ -193,19 +175,64 @@ export async function removeResultsWhere(
   return removed;
 }
 
+/**
+ * Adds imported results that aren't already stored (same id, or a duplicate as addResult defines
+ * it); the stored copy wins. Indexed because an import can hold thousands of results.
+ * @returns how many were added
+ */
+export async function mergeResults(incoming: Result[]): Promise<number> {
+  let added = 0;
+  await updateResults((results) => {
+    const ids = new Set<string>();
+    const puzzles = new Set<string>();
+    const days = new Set<string>();
+    const manualDays = new Set<string>();
+    const index = (r: Result) => {
+      ids.add(r.id);
+      puzzles.add(`${r.gameId}|${r.puzzleId}`);
+      days.add(`${r.gameId}|${r.dayKey}`);
+      if (r.source === 'manual') manualDays.add(`${r.gameId}|${r.dayKey}`);
+    };
+    results.forEach(index);
+    const merged = [...results];
+    for (const r of incoming) {
+      const day = `${r.gameId}|${r.dayKey}`;
+      const duplicate =
+        ids.has(r.id) ||
+        puzzles.has(`${r.gameId}|${r.puzzleId}`) ||
+        manualDays.has(day) ||
+        (r.source === 'manual' && days.has(day));
+      if (duplicate) continue;
+      merged.push(r);
+      index(r);
+    }
+    added = merged.length - results.length;
+    return added ? merged : results;
+  });
+  return added;
+}
+
 // ---- profile & arcade ----
 
-// The background creates the profile on install, so popup and worker don't race to make two.
+const isProfile = (v: unknown): v is Profile =>
+  typeof v === 'object' &&
+  v !== null &&
+  typeof (v as Profile).playerId === 'string' &&
+  (v as Profile).playerId.length > 0 &&
+  (v as Profile).playerId.length <= 64 &&
+  Number.isFinite((v as Profile).createdAt);
+
+// The background creates the profile on install, so there is only ever one.
 export async function getProfile(): Promise<Profile> {
-  const stored = await readLocal('profile');
-  if (stored) return stored;
+  const stored = await local.get('profile');
+  if (isProfile(stored)) return { playerId: stored.playerId, createdAt: stored.createdAt };
   const profile: Profile = { playerId: newId(), createdAt: Date.now() };
   await local.set('profile', profile);
   return profile;
 }
 
-export async function getArcade(): Promise<ArcadeStats> {
-  return (await readLocal('arcade')) ?? { high: 0, plays: 0 };
+export function getArcade(): Promise<ArcadeStats> {
+  return readArcade();
 }
 
 export async function recordArcadeRun(score: number): Promise<{ high: number; isNew: boolean }> {
@@ -214,4 +241,21 @@ export async function recordArcadeRun(score: number): Promise<{ high: number; is
   const next: ArcadeStats = { high: isNew ? score : arcade.high, plays: arcade.plays + 1 };
   await local.set('arcade', next);
   return { high: next.high, isNew };
+}
+
+/** Keeps the better of the stored and imported arcade stats. */
+export async function mergeArcade(other: ArcadeStats): Promise<ArcadeStats> {
+  const arcade = await getArcade();
+  const next: ArcadeStats = {
+    high: Math.max(arcade.high, other.high),
+    plays: Math.max(arcade.plays, other.plays),
+  };
+  await local.set('arcade', next);
+  return next;
+}
+
+/** Wipes both storage areas and starts a new profile with a fresh player id. */
+export async function clearAll(): Promise<Profile> {
+  await Promise.all([local.clear(), sync.clear()]);
+  return getProfile();
 }

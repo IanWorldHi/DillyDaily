@@ -29,6 +29,6 @@ export function hostOfOrigin(origin: string): string | null {
 }
 
 /** Hosts still needed by the games in `games` (used to decide which permissions can be released). */
-export function hostsNeeded(games: Pick<Game, 'hosts'>[]): Set<string> {
+export function hostsNeeded(games: readonly Pick<Game, 'hosts'>[]): Set<string> {
   return new Set(games.flatMap((g) => g.hosts));
 }

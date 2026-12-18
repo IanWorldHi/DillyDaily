@@ -1,6 +1,6 @@
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __setBackend, createMemoryBackend } from './storage';
-import { addCustomGame, getResults, getSettings } from './repo';
+import { __setBackend, createMemoryBackend } from '../data/storage';
+import { addCustomGame, getResults, getSettings } from '../data/repo';
 import { ingestShare, markDone, undoToday } from './ingest';
 
 // Parsers are tested on their own; here we only need a predictable parseShare.
@@ -60,7 +60,7 @@ describe('ingestShare', () => {
   it('checks the page host belongs to the game', async () => {
     const ok = await ingestShare(WORDLE, { source: 'auto', url: 'https://www.nytimes.com/games/wordle/index.html', now });
     expect(ok.ok).toBe(true);
-    for (const url of ['https://evil.example/wordle', 'not a url']) {
+    for (const url of ['https://evil.example/wordle', 'http://www.nytimes.com', 'not a url']) {
       expect(await ingestShare(WORDLE, { source: 'auto', url, now })).toEqual({ ok: false, reason: 'host-mismatch' });
     }
   });

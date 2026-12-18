@@ -1,13 +1,13 @@
 // Turns share text or a manual check-off into a stored Result.
-// Used by the background (source 'auto') and the popup paste box (source 'paste').
+// Shares captured on game pages arrive with source 'auto'; the popup paste box sends 'paste'.
 
 import type { Game, Result, ResultSource } from '../shared/types';
 import { getCatalogGame } from '../lib/catalog';
 import { localDayKey } from '../lib/dates';
 import { formatPoints } from '../lib/format';
 import { parseShare } from '../lib/parsers/index';
-import { makeResult } from './schema';
-import { addResult, allGames, getProfile, getSettings, removeResultsWhere } from './repo';
+import { makeResult } from '../data/schema';
+import { addResult, allGames, getProfile, getSettings, removeResultsWhere } from '../data/repo';
 
 export type Ingested = { ok: true; result: Result; duplicate: boolean };
 
@@ -17,7 +17,8 @@ const cleanPercentile = (p: unknown) =>
 
 function hostMatches(url: string, game: Game): boolean {
   try {
-    return game.hosts.includes(new URL(url).hostname);
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'https:' && game.hosts.includes(hostname);
   } catch {
     return false;
   }
@@ -25,7 +26,7 @@ function hostMatches(url: string, game: Game): boolean {
 
 export interface IngestOptions {
   source?: ResultSource;
-  /** The page the share came from; its host must belong to the parsed game. */
+  /** The page the share came from; it must be https and its host must belong to the parsed game. */
   url?: string;
   percentile?: unknown;
   now?: Date;

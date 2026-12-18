@@ -14,7 +14,7 @@ const noRepoOutsideBackground = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'release', 'coverage', 'playwright-report', 'test-results', 'node_modules'] },
+  { ignores: ['dist', 'dist-e2e', 'blob-report', 'release', 'coverage', 'playwright-report', 'test-results', 'node_modules'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

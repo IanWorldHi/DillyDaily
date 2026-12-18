@@ -9,6 +9,8 @@ export type ChangeListener = (area: string, key: string, newValue: unknown) => v
 export interface StorageBackend {
   get(area: Area, key: string): Promise<unknown>;
   set(area: Area, key: string, value: unknown): Promise<void>;
+  /** Removes every key in the area (DELETE_ALL_DATA). */
+  clear(area: Area): Promise<void>;
   /** Returns an unsubscribe function. */
   onChange(cb: ChangeListener): () => void;
 }
@@ -16,6 +18,7 @@ export interface StorageBackend {
 export interface AreaStore {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
+  clear(): Promise<void>;
 }
 
 const hasChromeStorage = () => typeof chrome !== 'undefined' && Boolean(chrome.storage?.local);
@@ -27,6 +30,7 @@ function chromeBackend(): StorageBackend {
       return data[key];
     },
     set: (area, key, value) => chrome.storage[area].set({ [key]: value }),
+    clear: (area) => chrome.storage[area].clear(),
     onChange(cb) {
       const listener = (
         changes: Record<string, chrome.storage.StorageChange>,
@@ -59,6 +63,14 @@ function localStorageBackend(): StorageBackend {
       window.localStorage.setItem(`${PREFIX}${area}:${key}`, JSON.stringify(value));
       listeners.forEach((cb) => cb(area, key, value));
     },
+    async clear(area) {
+      const prefix = `${PREFIX}${area}:`;
+      const keys = Object.keys(window.localStorage).filter((k) => k.startsWith(prefix));
+      for (const k of keys) {
+        window.localStorage.removeItem(k);
+        listeners.forEach((cb) => cb(area, k.slice(prefix.length), undefined));
+      }
+    },
     onChange(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
@@ -75,6 +87,11 @@ export function createMemoryBackend(): StorageBackend {
     async set(area, key, value) {
       data[area].set(key, structuredClone(value));
       listeners.forEach((cb) => cb(area, key, value));
+    },
+    async clear(area) {
+      const keys = [...data[area].keys()];
+      data[area].clear();
+      for (const key of keys) listeners.forEach((cb) => cb(area, key, undefined));
     },
     onChange(cb) {
       listeners.add(cb);
@@ -99,6 +116,7 @@ export function __setBackend(next: StorageBackend | null): void {
 const areaApi = (area: Area): AreaStore => ({
   get: (key) => current().get(area, key),
   set: (key, value) => current().set(area, key, value),
+  clear: () => current().clear(area),
 });
 
 export const local = areaApi('local');
