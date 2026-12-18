@@ -1,8 +1,9 @@
 {
   "short_name": "DillyDaily",
-  "name": "DailyDilly",
+  "name": "DillyDaily",
+  "description": "Tracks your daily web games: streaks, best scores and how you stack up.",
   "manifest_version": 3,
-  "version": "1.0",
+  "version": "1.1.0",
   "action": {
     "default_popup": "index.html"
   },
@@ -10,5 +11,91 @@
     "16": "icon16.png",
     "48": "icon48.png",
     "128": "icon128.png"
-  }
+  },
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://www.nytimes.com/*",
+    "https://krillion.io/*",
+    "https://www.krillion.io/*",
+    "https://timeguessr.com/*",
+    "https://www.timeguessr.com/*",
+    "https://www.geoguessr.com/*",
+    "https://geoguessr.com/*",
+    "https://worldle.teuteuf.fr/*",
+    "https://framed.wtf/*",
+    "https://www.framed.wtf/*",
+    "https://costcodle.com/*",
+    "https://www.costcodle.com/*",
+    "https://bandle.app/*",
+    "https://www.bandle.app/*",
+    "https://globle-game.com/*",
+    "https://www.globle-game.com/*",
+    "https://oec.world/*",
+    "https://games.oec.world/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.nytimes.com/games/*",
+        "https://www.nytimes.com/crosswords/*",
+        "https://krillion.io/*",
+        "https://www.krillion.io/*",
+        "https://timeguessr.com/*",
+        "https://www.timeguessr.com/*",
+        "https://www.geoguessr.com/*",
+        "https://geoguessr.com/*",
+        "https://worldle.teuteuf.fr/*",
+        "https://framed.wtf/*",
+        "https://www.framed.wtf/*",
+        "https://costcodle.com/*",
+        "https://www.costcodle.com/*",
+        "https://bandle.app/*",
+        "https://www.bandle.app/*",
+        "https://globle-game.com/*",
+        "https://www.globle-game.com/*",
+        "https://oec.world/*",
+        "https://games.oec.world/*"
+      ],
+      "js": [
+        "content/hook-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.nytimes.com/games/*",
+        "https://www.nytimes.com/crosswords/*",
+        "https://krillion.io/*",
+        "https://www.krillion.io/*",
+        "https://timeguessr.com/*",
+        "https://www.timeguessr.com/*",
+        "https://www.geoguessr.com/*",
+        "https://geoguessr.com/*",
+        "https://worldle.teuteuf.fr/*",
+        "https://framed.wtf/*",
+        "https://www.framed.wtf/*",
+        "https://costcodle.com/*",
+        "https://www.costcodle.com/*",
+        "https://bandle.app/*",
+        "https://www.bandle.app/*",
+        "https://globle-game.com/*",
+        "https://www.globle-game.com/*",
+        "https://oec.world/*",
+        "https://games.oec.world/*"
+      ],
+      "js": [
+        "content/relay.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }
