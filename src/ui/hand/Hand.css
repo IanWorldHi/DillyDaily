@@ -1,0 +1,43 @@
+.dd-hand {
+  position: relative;
+  height: 196px;
+  flex: none;
+  overflow: hidden;
+}
+
+.dd-hand--scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.dd-hand__strip {
+  position: relative;
+  height: 100%;
+}
+
+.dd-hand__slot {
+  position: absolute;
+  bottom: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 0.18s ease-out;
+}
+
+.dd-hand__slot:hover:not(.dd-hand__slot--selected) {
+  translate: 0 -6px;
+}
+
+.dd-hand__slot:focus-visible {
+  outline-offset: 3px;
+}
+
+.dd-hand__scale {
+  display: block;
+  transform-origin: 0 0;
+  pointer-events: none;
+}

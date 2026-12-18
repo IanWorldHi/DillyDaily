@@ -1,0 +1,32 @@
+.dd-mascot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.dd-mascot i {
+  position: absolute;
+  width: 76%;
+  height: 88%;
+  border: 2.5px solid var(--dd-ink);
+  border-radius: 5px;
+  font-style: normal;
+}
+
+.dd-mascot__back {
+  left: 0;
+  top: 10%;
+  background: var(--dd-chip2);
+  transform: rotate(-10deg);
+}
+
+.dd-mascot__front {
+  right: 0;
+  top: 0;
+  background: var(--dd-card);
+  color: var(--dd-ink);
+  transform: rotate(8deg);
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+}

@@ -1,0 +1,25 @@
+.dd-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 12px;
+}
+
+.dd-dock__tabs {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.dd-dock__btn {
+  flex: 1;
+  font-size: 14px;
+  padding: 7px 0;
+  min-height: 40px;
+}
+
+.dd-dock__plus {
+  flex: 0 0 48px;
+  font-size: 22px;
+}

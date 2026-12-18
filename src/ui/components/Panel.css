@@ -1,0 +1,46 @@
+.dd-panel {
+  position: relative;
+  background: var(--dd-card);
+  border: 3px solid var(--dd-ink);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 var(--dd-ink);
+  padding: 10px 12px;
+}
+
+.dd-stat {
+  flex: 1;
+  min-width: 0;
+  background: var(--dd-stat);
+  color: var(--dd-ink);
+  border: 2px solid var(--dd-ink);
+  border-radius: 9px;
+  padding: 4px 4px;
+  text-align: center;
+}
+
+.dd-stat b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-stat small {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: var(--dd-muted);
+  text-transform: uppercase;
+}
+
+.dd-stat--accent {
+  background: var(--dd-accent);
+  color: var(--dd-on-accent);
+}
+
+.dd-stat--accent small {
+  color: var(--dd-on-accent);
+}

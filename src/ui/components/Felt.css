@@ -1,0 +1,19 @@
+.dd-felt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dd-felt__grain {
+  position: absolute;
+  inset: 0;
+  opacity: var(--dd-grain);
+}
+
+.dd-felt__vignette {
+  position: absolute;
+  inset: 0;
+  opacity: var(--dd-vignette);
+  background: radial-gradient(ellipse 70% 70% at 50% 42%, transparent 55%, #000 100%);
+}

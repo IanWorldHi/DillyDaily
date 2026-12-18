@@ -1,0 +1,81 @@
+.dd-detail {
+  margin: 0 12px;
+}
+
+.dd-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.dd-detail__name {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.dd-detail__vs {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dd-muted);
+  white-space: nowrap;
+}
+
+.dd-tag {
+  flex: none;
+  display: inline-block;
+  border: 2px solid var(--dd-ink);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 700;
+  font-size: 11px;
+  transform: rotate(-4deg);
+}
+
+.dd-tag--done {
+  background: var(--dd-chip1);
+  color: var(--dd-on-chip1);
+}
+
+.dd-tag--todo {
+  background: var(--dd-chip2);
+  color: var(--dd-on-chip2);
+}
+
+.dd-detail__stats {
+  display: flex;
+  gap: 6px;
+}
+
+.dd-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dd-detail__score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dd-detail__score .dd-input {
+  flex: 1;
+  min-width: 70px;
+  padding: 4px 8px;
+}
+
+.dd-detail__err {
+  flex-basis: 100%;
+  margin: 0;
+}

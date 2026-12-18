@@ -1,0 +1,31 @@
+html,
+body {
+  width: 360px;
+  height: 560px;
+  overflow: hidden;
+}
+
+.dd-popup {
+  position: relative;
+  width: 360px;
+  height: 560px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dd-popup__view {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.dd-popup__msg {
+  text-align: center;
+  margin-top: 80px;
+  font-size: 16px;
+}
