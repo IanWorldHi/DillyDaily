@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  A hostile page the user never granted. It forges the hook's window message and copies a valid
+  share; neither may reach the extension (no content scripts run here).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Totally a game (e2e fixture)</title>
+  </head>
+  <body>
+    <button type="button" id="attack">Attack</button>
+    <p id="status" role="status"></p>
+    <script id="share-text" type="application/json">
+      __SHARE_JSON__
+    </script>
+    <script>
+      const text = JSON.parse(document.getElementById('share-text').textContent);
+      document.getElementById('attack').addEventListener('click', async () => {
+        window.postMessage({ source: 'dilly-hook', type: 'share', text, percentile: 99 }, '*');
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          // clipboard may be denied; the forged message is the main attack
+        }
+        document.getElementById('status').textContent = 'done';
+      });
+    </script>
+  </body>
+</html>
