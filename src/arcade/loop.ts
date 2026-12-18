@@ -149,7 +149,9 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     if (state.status === 'paused') stopLoop();
     else ensureLoop();
     draw();
-    options.announce(state.status === 'paused' ? 'Paused. Press P or Space to resume.' : 'Running.');
+    options.announce(
+      state.status === 'paused' ? 'Paused. Press P or Space to resume.' : 'Running.',
+    );
   }
 
   setupCanvas();

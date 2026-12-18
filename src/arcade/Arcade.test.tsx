@@ -17,9 +17,8 @@ function fakeContext(): CanvasRenderingContext2D {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    (() => fakeContext()) as unknown as HTMLCanvasElement['getContext'],
-  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() =>
+    fakeContext()) as unknown as HTMLCanvasElement['getContext']);
 });
 
 afterEach(() => {
@@ -27,7 +26,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(high = 0): { stage: HTMLElement; onRunEnd: ReturnType<typeof vi.fn>; unmount: () => void } {
+function setup(high = 0): {
+  stage: HTMLElement;
+  onRunEnd: ReturnType<typeof vi.fn>;
+  unmount: () => void;
+} {
   const onRunEnd = vi.fn();
   const { unmount } = render(<Arcade high={high} onRunEnd={onRunEnd} />);
   return { stage: screen.getByRole('application', { name: 'Dilly Run game' }), onRunEnd, unmount };

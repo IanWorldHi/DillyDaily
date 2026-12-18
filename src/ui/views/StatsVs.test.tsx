@@ -32,8 +32,21 @@ describe('Stats and Vs', () => {
       settings: { dailies: ['wordle', 'krillion'] },
       results: [
         makeResult({ gameId: 'wordle', dayKey: today, score: 3, display: '3/6', source: 'auto' }),
-        makeResult({ gameId: 'wordle', dayKey: addDays(today, -1), score: 4, display: '4/6', source: 'paste' }),
-        makeResult({ gameId: 'wordle', dayKey: addDays(today, -2), score: null, failed: true, display: 'X/6', source: 'manual' }),
+        makeResult({
+          gameId: 'wordle',
+          dayKey: addDays(today, -1),
+          score: 4,
+          display: '4/6',
+          source: 'paste',
+        }),
+        makeResult({
+          gameId: 'wordle',
+          dayKey: addDays(today, -2),
+          score: null,
+          failed: true,
+          display: 'X/6',
+          source: 'manual',
+        }),
       ],
     });
   });
@@ -67,7 +80,10 @@ describe('Stats and Vs', () => {
   });
 
   it('records arcade runs and celebrates a new best', async () => {
-    sendMock.mockResolvedValue({ ok: true, data: { arcade: { high: 1234, plays: 1 }, isNew: true } } as never);
+    sendMock.mockResolvedValue({
+      ok: true,
+      data: { arcade: { high: 1234, plays: 1 }, isNew: true },
+    } as never);
     const user = userEvent.setup();
     renderWithToasts(<PopupApp />);
     await user.click(await screen.findByRole('tab', { name: 'Arcade' }));

@@ -22,7 +22,10 @@ export function PasteBox() {
       return;
     }
     if (value.length > LIMITS.shareText) {
-      setStatus({ tone: 'error', text: `That’s too long for a share (max ${LIMITS.shareText} characters).` });
+      setStatus({
+        tone: 'error',
+        text: `That’s too long for a share (max ${LIMITS.shareText} characters).`,
+      });
       return;
     }
     setPending(true);
@@ -36,7 +39,9 @@ export function PasteBox() {
     setText('');
     setStatus({
       tone: 'ok',
-      text: duplicate ? `${name} ${result.display} was already saved.` : `Saved ${name}: ${result.display}`,
+      text: duplicate
+        ? `${name} ${result.display} was already saved.`
+        : `Saved ${name}: ${result.display}`,
     });
   };
 
@@ -61,7 +66,11 @@ export function PasteBox() {
           }}
         />
         <div className="dd-paste__row">
-          <p id={`${id}-status`} className={status?.tone === 'error' ? 'dd-error-text' : 'dd-hint'} aria-live="polite">
+          <p
+            id={`${id}-status`}
+            className={status?.tone === 'error' ? 'dd-error-text' : 'dd-hint'}
+            aria-live="polite"
+          >
             {status?.text ?? ''}
           </p>
           <Button type="submit" size="sm" disabled={pending}>

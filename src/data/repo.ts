@@ -85,7 +85,11 @@ export function moveDaily(id: string, dir: -1 | 1 | 'up' | 'down'): Promise<Sett
 }
 
 const slugify = (name: string) =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'game';
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24) || 'game';
 
 export interface NewCustomGame {
   name: string;
@@ -100,15 +104,22 @@ export interface NewCustomGame {
  * @returns `{ id: 'custom-<slug>-<rand>', custom: true, hosts: [], globalAvg: null, ... }`
  */
 export async function addCustomGame({ name, url = '', better }: NewCustomGame): Promise<Game> {
-  const cleanName = String(name ?? '').trim().slice(0, 40);
+  const cleanName = String(name ?? '')
+    .trim()
+    .slice(0, 40);
   if (!cleanName) throw new Error('Custom game needs a name');
   const cleanUrl = String(url).trim();
-  if (cleanUrl && !/^https?:\/\//i.test(cleanUrl)) throw new Error('URL must start with http(s)://');
+  if (cleanUrl && !/^https?:\/\//i.test(cleanUrl))
+    throw new Error('URL must start with http(s)://');
 
   const game: Game = {
     id: `custom-${slugify(cleanName)}-${newId().slice(0, 6)}`,
     name: cleanName,
-    short: cleanName.replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase() || 'GAME',
+    short:
+      cleanName
+        .replace(/[^a-z0-9]/gi, '')
+        .slice(0, 4)
+        .toUpperCase() || 'GAME',
     url: cleanUrl,
     hosts: [],
     color: CUSTOM_COLOR,

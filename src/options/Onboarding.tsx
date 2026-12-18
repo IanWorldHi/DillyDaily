@@ -53,9 +53,9 @@ export function Onboarding({ settings }: { settings: Settings }) {
         Pick your dailies
       </h2>
       <p>
-        Choose the games you play. When you press <b>Continue</b>, Chrome will ask to let DillyDaily read
-        those game sites, only so it can save your result when you press a game’s Share button. You can
-        say no and paste results instead.
+        Choose the games you play. When you press <b>Continue</b>, Chrome will ask to let DillyDaily
+        read those game sites, only so it can save your result when you press a game’s Share button.
+        You can say no and paste results instead.
       </p>
       <fieldset className="dd-catalog">
         <legend className="dd-visually-hidden">Games</legend>
@@ -63,7 +63,12 @@ export function Onboarding({ settings }: { settings: Settings }) {
           const id = `dd-pick-${game.id}`;
           return (
             <div key={game.id} className={picked.has(game.id) ? 'dd-pick dd-pick--on' : 'dd-pick'}>
-              <input id={id} type="checkbox" checked={picked.has(game.id)} onChange={() => toggle(game.id)} />
+              <input
+                id={id}
+                type="checkbox"
+                checked={picked.has(game.id)}
+                onChange={() => toggle(game.id)}
+              />
               <label htmlFor={id}>
                 <CardArt game={game} className="dd-pick__art" />
                 <span>{game.name}</span>

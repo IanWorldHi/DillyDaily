@@ -30,7 +30,14 @@ const oneOf = <T extends string>(v: unknown, options: readonly T[]): v is T =>
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const GAME_ID = /^[a-z0-9-]{1,64}$/;
-const SCORING_KINDS: readonly ScoringKind[] = ['guesses', 'points', 'time', 'mistakes', 'hints', 'check'];
+const SCORING_KINDS: readonly ScoringKind[] = [
+  'guesses',
+  'points',
+  'time',
+  'mistakes',
+  'hints',
+  'check',
+];
 const BETTER: readonly Better[] = ['lower', 'higher'];
 const SOURCES: readonly ResultSource[] = ['auto', 'paste', 'manual'];
 
@@ -97,7 +104,10 @@ export function parseCommand(msg: unknown): Command | null {
     case 'SET_THEME':
       return isTheme(msg.theme) ? { type: msg.type, theme: msg.theme } : null;
     case 'RECORD_ARCADE_RUN':
-      return isNum(msg.score) && Number.isInteger(msg.score) && msg.score >= 0 && msg.score <= LIMITS.arcadeScore
+      return isNum(msg.score) &&
+        Number.isInteger(msg.score) &&
+        msg.score >= 0 &&
+        msg.score <= LIMITS.arcadeScore
         ? { type: msg.type, score: msg.score }
         : null;
     case 'IMPORT_DATA':
@@ -123,7 +133,8 @@ function toScoring(v: unknown): Scoring | null {
 /** A user-made game as stored in settings. Catalog games never come through here. */
 export function toCustomGame(v: unknown): Game | null {
   if (!isObj(v) || !isGameId(v.id) || !v.id.startsWith('custom-')) return null;
-  if (!isNonEmptyStr(v.name, LIMITS.gameName) || !isStr(v.short, 8) || !isStr(v.color, 32)) return null;
+  if (!isNonEmptyStr(v.name, LIMITS.gameName) || !isStr(v.short, 8) || !isStr(v.color, 32))
+    return null;
   if (!(v.url === '' || isHttpUrl(v.url))) return null;
   const scoring = toScoring(v.scoring);
   if (!scoring) return null;
@@ -144,7 +155,10 @@ export function toCustomGame(v: unknown): Game | null {
 export function toSettings(v: unknown, defaults: Settings): Settings {
   if (!isObj(v)) return defaults;
   const customGames = Array.isArray(v.customGames)
-    ? v.customGames.map(toCustomGame).filter((g): g is Game => g !== null).slice(0, LIMITS.customGames)
+    ? v.customGames
+        .map(toCustomGame)
+        .filter((g): g is Game => g !== null)
+        .slice(0, LIMITS.customGames)
     : [];
   const dailies = Array.isArray(v.dailies)
     ? [...new Set(v.dailies.filter(isGameId))]

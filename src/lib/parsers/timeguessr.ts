@@ -6,7 +6,10 @@ export const gameId = 'timeguessr';
 
 // 'TimeGuessr #1245 — 28,325/50,000'. Only the daily has '#N'; other modes don't match.
 // #1245 was 2026-10-27.
-const RE = new RegExp(`\\bTimeGuessr\\s+#(${NUM})\\s*[-:|]?\\s*(${NUM})\\s*/\\s*50[,. ]?000\\b`, 'i');
+const RE = new RegExp(
+  `\\bTimeGuessr\\s+#(${NUM})\\s*[-:|]?\\s*(${NUM})\\s*/\\s*50[,. ]?000\\b`,
+  'i',
+);
 
 export function parse(text: string): Parsed | null {
   const m = normalize(text).match(RE);

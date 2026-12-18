@@ -26,7 +26,10 @@ async function forward(doc: Document, send: Send, msg: ShareCaptured): Promise<v
     const reply = (await send(msg)) as ShareReply | undefined;
     if (!reply?.ok) return;
     const { name, display, duplicate } = reply.data;
-    showToast(doc, duplicate ? `Dilly already has ${name} ${display}` : `Dilly saved ${name} ${display}`);
+    showToast(
+      doc,
+      duplicate ? `Dilly already has ${name} ${display}` : `Dilly saved ${name} ${display}`,
+    );
   } catch {
     // extension reloaded or worker unavailable: the popup paste box still works
   }

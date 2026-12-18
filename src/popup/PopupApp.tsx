@@ -28,7 +28,9 @@ export function PopupApp() {
     body = (
       <Panel className="dd-view-card" role="alert">
         <h2 className="dd-display dd-view-card__title">Couldn’t read your data</h2>
-        <p>Close the popup and open it again. If this keeps happening, export a backup from Settings.</p>
+        <p>
+          Close the popup and open it again. If this keeps happening, export a backup from Settings.
+        </p>
         <Button onClick={() => window.location.reload()}>Reload</Button>
       </Panel>
     );
@@ -52,7 +54,12 @@ export function PopupApp() {
       <Header>
         <DatePill label={dayLabel(today)} />
       </Header>
-      <main id={VIEW_PANEL_ID} className="dd-popup__view" role="tabpanel" aria-labelledby={viewTabId(view)}>
+      <main
+        id={VIEW_PANEL_ID}
+        className="dd-popup__view"
+        role="tabpanel"
+        aria-labelledby={viewTabId(view)}
+      >
         {body}
       </main>
       <Dock view={view} onChange={setView} onManage={openOptions} />

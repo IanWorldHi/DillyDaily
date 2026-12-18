@@ -32,7 +32,8 @@ function running(seed = 7): GameState {
 }
 
 function thing(kind: Thing['kind'], x: number, extra: Partial<Thing> = {}): Thing {
-  if (kind === 'dice') return { id: 900, kind, x, y: DICE_ELEVATION, w: DICE_SIZE, h: DICE_SIZE, size: 0, ...extra };
+  if (kind === 'dice')
+    return { id: 900, kind, x, y: DICE_ELEVATION, w: DICE_SIZE, h: DICE_SIZE, size: 0, ...extra };
   if (kind === 'token') return { id: 901, kind, x, y: 60, w: 16, h: 16, size: 0, ...extra };
   return { id: 902, kind, x, y: 0, w: 26, h: 3 * CHIP_H, size: 3, ...extra };
 }
@@ -46,7 +47,8 @@ function arena(things: Thing[]): GameState {
 }
 
 function run(state: GameState, input: Input, frames: number): GameState {
-  for (let i = 0; i < frames; i++) step(state, i === 0 ? input : { ...input, jumpPressed: false }, FRAME);
+  for (let i = 0; i < frames; i++)
+    step(state, i === 0 ? input : { ...input, jumpPressed: false }, FRAME);
   return state;
 }
 
@@ -69,7 +71,8 @@ function botInput(state: GameState): Input {
     .sort((a, b) => a.x - b.x)[0];
   if (!next) return NO_INPUT;
   const distance = next.x - front;
-  if (next.kind === 'dice') return { jumpPressed: false, jumpHeld: false, duck: distance < state.speed * 0.2 };
+  if (next.kind === 'dice')
+    return { jumpPressed: false, jumpHeld: false, duck: distance < state.speed * 0.2 };
   const jump = distance < state.speed * 0.1 && state.hero.y === 0;
   return { jumpPressed: jump, jumpHeld: state.hero.vy > 0, duck: false };
 }
@@ -106,7 +109,8 @@ describe('determinism', () => {
   it('produces the same run for the same seed and inputs', () => {
     const play = (): GameState => {
       const state = running(1234);
-      for (let i = 0; i < 2000 && state.status === 'running'; i++) step(state, botInput(state), FRAME);
+      for (let i = 0; i < 2000 && state.status === 'running'; i++)
+        step(state, botInput(state), FRAME);
       return state;
     };
     const a = play();
@@ -118,7 +122,8 @@ describe('determinism', () => {
   it('differs for different seeds', () => {
     const layout = (seed: number): string => {
       const state = running(seed);
-      for (let i = 0; i < 60 * 20 && state.status === 'running'; i++) step(state, botInput(state), FRAME);
+      for (let i = 0; i < 60 * 20 && state.status === 'running'; i++)
+        step(state, botInput(state), FRAME);
       return JSON.stringify(state.things);
     };
     expect(layout(1)).not.toBe(layout(2));

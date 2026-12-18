@@ -18,7 +18,8 @@ export function validateCustomGame(name: string, url: string): Errors {
   const errors: Errors = {};
   const n = name.trim();
   if (!n) errors.name = 'Give the game a name.';
-  else if (n.length > LIMITS.gameName) errors.name = `Keep the name under ${LIMITS.gameName + 1} characters.`;
+  else if (n.length > LIMITS.gameName)
+    errors.name = `Keep the name under ${LIMITS.gameName + 1} characters.`;
   const u = url.trim();
   if (u && !isHttpUrl(u)) errors.url = 'Use a web address starting with https:// or http://.';
   return errors;
@@ -57,7 +58,9 @@ export function CustomGameForm({ settings }: { settings: Settings }) {
         Add your own game
       </h2>
       {full ? (
-        <p className="dd-hint">You have {LIMITS.customGames} custom games, the most DillyDaily can keep.</p>
+        <p className="dd-hint">
+          You have {LIMITS.customGames} custom games, the most DillyDaily can keep.
+        </p>
       ) : (
         <form className="dd-form" onSubmit={(e) => void submit(e)} noValidate>
           <div className="dd-field">

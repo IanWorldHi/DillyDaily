@@ -237,7 +237,8 @@ function pickKind(state: GameState): ThingKind {
 
 function makeThing(state: GameState, kind: ThingKind, x: number): Thing {
   const id = state.nextId++;
-  if (kind === 'dice') return { id, kind, x, y: DICE_ELEVATION, w: DICE_SIZE, h: DICE_SIZE, size: 0 };
+  if (kind === 'dice')
+    return { id, kind, x, y: DICE_ELEVATION, w: DICE_SIZE, h: DICE_SIZE, size: 0 };
   if (kind === 'token') {
     const y = 58 + Math.floor(random(state) * 26);
     return { id, kind, x, y, w: TOKEN_SIZE, h: TOKEN_SIZE, size: 0 };

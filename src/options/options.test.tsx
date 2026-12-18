@@ -81,9 +81,13 @@ describe('manage', () => {
     const user = userEvent.setup();
     renderWithToasts(<OptionsApp />);
     expect(await screen.findByText('Auto-capture: off')).toBeInTheDocument();
-    expect(contains).toHaveBeenCalledWith({ origins: ['https://krillion.io/*', 'https://www.krillion.io/*'] });
+    expect(contains).toHaveBeenCalledWith({
+      origins: ['https://krillion.io/*', 'https://www.krillion.io/*'],
+    });
     await user.click(screen.getByRole('button', { name: 'Enable' }));
-    expect(request).toHaveBeenCalledWith({ origins: ['https://krillion.io/*', 'https://www.krillion.io/*'] });
+    expect(request).toHaveBeenCalledWith({
+      origins: ['https://krillion.io/*', 'https://www.krillion.io/*'],
+    });
   });
 
   it('reorders, removes and adds games', async () => {
@@ -100,7 +104,9 @@ describe('manage', () => {
       { type: 'REMOVE_DAILY', gameId: 'wordle' },
       { type: 'ADD_DAILY', gameId: 'bandle' },
     ]);
-    expect(request).toHaveBeenLastCalledWith({ origins: ['https://bandle.app/*', 'https://www.bandle.app/*'] });
+    expect(request).toHaveBeenLastCalledWith({
+      origins: ['https://bandle.app/*', 'https://www.bandle.app/*'],
+    });
   });
 });
 

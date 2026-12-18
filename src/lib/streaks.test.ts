@@ -44,12 +44,21 @@ describe('bestStreak', () => {
   });
 
   it('finds the longest run in unordered input with duplicates', () => {
-    const days = ['2026-12-10', '2026-12-02', '2026-12-01', '2026-12-03', '2026-12-02', '2026-12-11'];
+    const days = [
+      '2026-12-10',
+      '2026-12-02',
+      '2026-12-01',
+      '2026-12-03',
+      '2026-12-02',
+      '2026-12-11',
+    ];
     expect(bestStreak(days)).toBe(3);
   });
 
   it('runs across DST days', () => {
-    expect(bestStreak(['2026-03-08', '2026-03-07', '2026-11-01', '2026-03-09', '2026-10-31'])).toBe(3);
+    expect(bestStreak(['2026-03-08', '2026-03-07', '2026-11-01', '2026-03-09', '2026-10-31'])).toBe(
+      3,
+    );
   });
 });
 

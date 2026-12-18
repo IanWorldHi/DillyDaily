@@ -89,7 +89,11 @@ function createArea(
 
 type Script = chrome.scripting.RegisteredContentScript;
 type Sender = chrome.runtime.MessageSender;
-type MessageListener = (msg: unknown, sender: Sender, sendResponse: (r: unknown) => void) => unknown;
+type MessageListener = (
+  msg: unknown,
+  sender: Sender,
+  sendResponse: (r: unknown) => void,
+) => unknown;
 
 export interface FakeChromeOptions {
   id?: string;
@@ -140,7 +144,10 @@ export function createFakeChrome({ id = 'fakeextensionid', origins = [] }: FakeC
       onStartup: createEvent<[]>(),
     },
     permissions: {
-      getAll: vi.fn(async () => ({ origins: [...granted], permissions: ['storage', 'alarms', 'scripting'] })),
+      getAll: vi.fn(async () => ({
+        origins: [...granted],
+        permissions: ['storage', 'alarms', 'scripting'],
+      })),
       contains: vi.fn(async (p: chrome.permissions.Permissions) =>
         (p.origins ?? []).every((o) => granted.has(o)),
       ),
@@ -182,7 +189,9 @@ export function createFakeChrome({ id = 'fakeextensionid', origins = [] }: FakeC
     action: {
       setBadgeText: vi.fn(async ({ text }: { text: string }) => void (badge.text = text)),
       getBadgeText: vi.fn(async () => badge.text),
-      setBadgeBackgroundColor: vi.fn(async ({ color }: { color: unknown }) => void (badge.color = color)),
+      setBadgeBackgroundColor: vi.fn(
+        async ({ color }: { color: unknown }) => void (badge.color = color),
+      ),
     },
     alarms: {
       create: vi.fn(async (name: string, info: { when?: number; periodInMinutes?: number }) => {

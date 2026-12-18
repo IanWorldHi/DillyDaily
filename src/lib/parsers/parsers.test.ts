@@ -69,7 +69,9 @@ describe('worldle', () => {
   });
 
   it('uses the date in the newer format', () => {
-    const r = worldle.parse('#Worldle #1755 (11.11.2026) 3/6 (100%)\n🟩🟩🟩🟨⬜\nhttps://worldle.teuteuf.fr');
+    const r = worldle.parse(
+      '#Worldle #1755 (11.11.2026) 3/6 (100%)\n🟩🟩🟩🟨⬜\nhttps://worldle.teuteuf.fr',
+    );
     expect(r).toMatchObject({ puzzleId: '1755', dayKey: '2026-11-11', score: 3 });
   });
 
@@ -122,7 +124,11 @@ Puzzle #1249
 
   it('counts a perfect game as 0 mistakes', () => {
     const text = 'Connections\nPuzzle #1\n🟨🟨🟨🟨\n🟩🟩🟩🟩\n🟦🟦🟦🟦\n🟪🟪🟪🟪';
-    expect(connections.parse(text)).toMatchObject({ dayKey: '2023-06-12', score: 0, display: '0 mistakes' });
+    expect(connections.parse(text)).toMatchObject({
+      dayKey: '2023-06-12',
+      score: 0,
+      display: '0 mistakes',
+    });
   });
 
   it('fails at 4 mistakes', () => {
@@ -131,8 +137,13 @@ Puzzle #1249
   });
 
   it('tolerates CRLF, spaced squares and surrounding text', () => {
-    const text = 'look\r\nConnections \r\nPuzzle #1,249\r\n🟨 🟨 🟨 🟨\r\n🟩🟪🟩🟩\r\n🟪🟩🟩🟩\r\n🟩🟩🟩🟩\r\n🟦🟦🟦🟦\r\n🟪🟪🟪🟪\r\nbye';
-    expect(connections.parse(text)).toMatchObject({ puzzleId: '1249', score: 2, display: '2 mistakes' });
+    const text =
+      'look\r\nConnections \r\nPuzzle #1,249\r\n🟨 🟨 🟨 🟨\r\n🟩🟪🟩🟩\r\n🟪🟩🟩🟩\r\n🟩🟩🟩🟩\r\n🟦🟦🟦🟦\r\n🟪🟪🟪🟪\r\nbye';
+    expect(connections.parse(text)).toMatchObject({
+      puzzleId: '1249',
+      score: 2,
+      display: '2 mistakes',
+    });
   });
 
   it('returns null without rows or for other games', () => {
@@ -177,7 +188,8 @@ describe('strands', () => {
 
 describe('mini', () => {
   it('parses the researched sentence', () => {
-    const text = 'I solved the 4/29/2026 New York Times Mini Crossword in 0:31! https://www.nytimes.com/crosswords/game/mini';
+    const text =
+      'I solved the 4/29/2026 New York Times Mini Crossword in 0:31! https://www.nytimes.com/crosswords/game/mini';
     expect(mini.parse(text)).toEqual({
       gameId: 'mini',
       puzzleId: '2026-04-29',
@@ -218,7 +230,9 @@ describe('krillion', () => {
   });
 
   it('parses the one-line share', () => {
-    expect(krillion.parse('Krillion #119 🦐 365  🏮🦑🫧🐟🦑🦑🦑  https://krillion.io')).toMatchObject({
+    expect(
+      krillion.parse('Krillion #119 🦐 365  🏮🦑🫧🐟🦑🦑🦑  https://krillion.io'),
+    ).toMatchObject({
       puzzleId: '119',
       dayKey: '2026-11-11',
       score: 365,
@@ -226,7 +240,10 @@ describe('krillion', () => {
   });
 
   it('tolerates CRLF and a missing shrimp', () => {
-    expect(krillion.parse('Krillion #1\r\n640\r\n')).toMatchObject({ dayKey: '2026-07-16', score: 640 });
+    expect(krillion.parse('Krillion #1\r\n640\r\n')).toMatchObject({
+      dayKey: '2026-07-16',
+      score: 640,
+    });
   });
 
   it('returns null for archive, unlimited and impossible scores', () => {
@@ -270,7 +287,8 @@ describe('timeguessr', () => {
 
 describe('geoguessr', () => {
   it('parses the researched share', () => {
-    const text = 'GeoGuessr Daily · 11/11/2026 · 18,234 🥈\n🟩🟩🟨🟥🟩\nNow it\'s your turn! 👇\nwww.geoguessr.com/dc/abc';
+    const text =
+      "GeoGuessr Daily · 11/11/2026 · 18,234 🥈\n🟩🟩🟨🟥🟩\nNow it's your turn! 👇\nwww.geoguessr.com/dc/abc";
     expect(geoguessr.parse(text)).toEqual({
       gameId: 'geoguessr',
       puzzleId: '2026-11-11',
@@ -282,7 +300,9 @@ describe('geoguessr', () => {
   });
 
   it('parses a perfect score', () => {
-    expect(geoguessr.parse('GeoGuessr Daily · 11/11/2026 · 🌟 25,000 🌟')).toMatchObject({ score: 25000 });
+    expect(geoguessr.parse('GeoGuessr Daily · 11/11/2026 · 🌟 25,000 🌟')).toMatchObject({
+      score: 25000,
+    });
   });
 
   it('reads locale dates only when unambiguous, else assumes US M/D/Y', () => {
@@ -322,7 +342,10 @@ describe('framed', () => {
   });
 
   it('tolerates light squares, CRLF and surrounding text', () => {
-    expect(framed.parse('wow\r\nFramed #1,234\r\n🎥 🟩 ⬜ ⬜ ⬜ ⬜ ⬜\r\n')).toMatchObject({ puzzleId: '1234', score: 1 });
+    expect(framed.parse('wow\r\nFramed #1,234\r\n🎥 🟩 ⬜ ⬜ ⬜ ⬜ ⬜\r\n')).toMatchObject({
+      puzzleId: '1234',
+      score: 1,
+    });
   });
 
   it('returns null for other modes or no board', () => {
@@ -344,11 +367,18 @@ describe('costcodle', () => {
   });
 
   it('parses the older format and a fail', () => {
-    expect(costcodle.parse('Costcodle #1 X/6')).toMatchObject({ dayKey: '2023-09-20', failed: true, display: 'X/6' });
+    expect(costcodle.parse('Costcodle #1 X/6')).toMatchObject({
+      dayKey: '2023-09-20',
+      failed: true,
+      display: 'X/6',
+    });
   });
 
   it('tolerates CRLF and surrounding text', () => {
-    expect(costcodle.parse('ok\r\nCostcodle Classic #1,149 2/6\r\n')).toMatchObject({ puzzleId: '1149', score: 2 });
+    expect(costcodle.parse('ok\r\nCostcodle Classic #1,149 2/6\r\n')).toMatchObject({
+      puzzleId: '1149',
+      score: 2,
+    });
   });
 
   it('returns null for Checkout', () => {
@@ -371,7 +401,11 @@ describe('bandle', () => {
   });
 
   it('parses a fail and CRLF', () => {
-    expect(bandle.parse('Bandle #1210 x/6\r\n🟥🟥🟥🟥🟥🟥')).toMatchObject({ failed: true, score: null, display: 'X/6' });
+    expect(bandle.parse('Bandle #1210 x/6\r\n🟥🟥🟥🟥🟥🟥')).toMatchObject({
+      failed: true,
+      score: null,
+      display: 'X/6',
+    });
   });
 
   it('returns null without a puzzle number', () => {
@@ -393,9 +427,14 @@ describe('globle', () => {
     });
   });
 
-  it("accepts the live site's \"Today's guesses\" and CRLF", () => {
-    const text = '🌎 December 1, 2026 🌍\r\n🔥 1 | Avg. Guesses: 1\r\nToday’s guesses: 1\r\nhttps://globle-game.com\r\n#globle';
-    expect(globle.parse(text)).toMatchObject({ dayKey: '2026-12-01', score: 1, display: '1 guess' });
+  it('accepts the live site\'s "Today\'s guesses" and CRLF', () => {
+    const text =
+      '🌎 December 1, 2026 🌍\r\n🔥 1 | Avg. Guesses: 1\r\nToday’s guesses: 1\r\nhttps://globle-game.com\r\n#globle';
+    expect(globle.parse(text)).toMatchObject({
+      dayKey: '2026-12-01',
+      score: 1,
+      display: '1 guess',
+    });
   });
 
   it('returns null without a date, a score or the game name', () => {
@@ -421,8 +460,15 @@ describe('tradle', () => {
 
   it('flags hard modes and parses fails', () => {
     expect(tradle.parse('#Tradle #1747 2/6 🙈')).toMatchObject({ hard: true, score: 2 });
-    expect(tradle.parse('#Tradle #1747 X/6🌀')).toMatchObject({ hard: true, failed: true, display: 'X/6' });
-    expect(tradle.parse('#Tradle #AprilFoolsDay #1,487 4/6')).toMatchObject({ puzzleId: '1487', score: 4 });
+    expect(tradle.parse('#Tradle #1747 X/6🌀')).toMatchObject({
+      hard: true,
+      failed: true,
+      display: 'X/6',
+    });
+    expect(tradle.parse('#Tradle #AprilFoolsDay #1,487 4/6')).toMatchObject({
+      puzzleId: '1487',
+      score: 4,
+    });
   });
 
   it('tolerates CRLF and surrounding text', () => {

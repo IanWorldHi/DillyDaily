@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import './Toast.css';
 
 export interface ToastOptions {
@@ -27,7 +36,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
 
-  const dismiss = useCallback((id: number) => setItems((list) => list.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback(
+    (id: number) => setItems((list) => list.filter((t) => t.id !== id)),
+    [],
+  );
 
   const show = useCallback<Show>((message, options = {}) => {
     const id = nextId.current++;
@@ -72,7 +84,12 @@ function Toast({ item, onDone }: { item: ToastItem; onDone: (id: number) => void
           {action.label}
         </button>
       )}
-      <button type="button" className="dd-toast__close" aria-label="Dismiss" onClick={() => onDone(id)}>
+      <button
+        type="button"
+        className="dd-toast__close"
+        aria-label="Dismiss"
+        onClick={() => onDone(id)}
+      >
         ×
       </button>
     </div>

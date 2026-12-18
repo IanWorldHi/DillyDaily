@@ -5,7 +5,9 @@ import { installRelay, showToast } from './relayCore';
 const send = vi.fn();
 const share = { source: 'dilly-hook', type: 'share', text: 'Wordle 1 971 2/6', percentile: null };
 const post = (data: unknown, init: MessageEventInit = {}) =>
-  window.dispatchEvent(new MessageEvent('message', { data, origin: location.origin, source: window, ...init }));
+  window.dispatchEvent(
+    new MessageEvent('message', { data, origin: location.origin, source: window, ...init }),
+  );
 
 beforeAll(() => installRelay(window, send));
 afterEach(() => {
@@ -18,7 +20,11 @@ describe('relay', () => {
     send.mockResolvedValue({ ok: false, error: { code: 'unrecognized', message: '' } });
     post({ ...share, url: 'https://evil.example' });
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    expect(send).toHaveBeenCalledWith({ type: 'SHARE_CAPTURED', text: share.text, percentile: null });
+    expect(send).toHaveBeenCalledWith({
+      type: 'SHARE_CAPTURED',
+      text: share.text,
+      percentile: null,
+    });
   });
 
   it('ignores messages from other windows or origins, and malformed ones', () => {
@@ -30,7 +36,10 @@ describe('relay', () => {
   });
 
   it('shows a toast for a saved share and survives a dead extension', async () => {
-    send.mockResolvedValueOnce({ ok: true, data: { name: 'Wordle', display: '2/6', duplicate: false } });
+    send.mockResolvedValueOnce({
+      ok: true,
+      data: { name: 'Wordle', display: '2/6', duplicate: false },
+    });
     const count = document.documentElement.children.length;
     post(share);
     await vi.waitFor(() => expect(document.documentElement.children.length).toBe(count + 1));

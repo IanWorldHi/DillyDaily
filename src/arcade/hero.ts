@@ -41,7 +41,14 @@ export function drawHero(
   drawFace(ctx, x + w / 2 + 1, top + bodyH / 2, Math.min(w, bodyH) * 0.36, pose, pal);
 }
 
-function drawLattice(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, pal: Palette): void {
+function drawLattice(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  pal: Palette,
+): void {
   ctx.save();
   ctx.clip();
   ctx.strokeStyle = pal.backLine;
@@ -57,7 +64,14 @@ function drawLattice(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.restore();
 }
 
-function drawFace(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, pose: HeroPose, pal: Palette): void {
+function drawFace(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  pose: HeroPose,
+  pal: Palette,
+): void {
   ctx.fillStyle = pal.card;
   ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 2;

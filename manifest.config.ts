@@ -21,7 +21,10 @@ export function gameOrigins(): string[] {
   return [...new Set(CATALOG.flatMap(originsFor))];
 }
 
-export function createManifest({ version, e2e = false }: ManifestOptions): chrome.runtime.ManifestV3 {
+export function createManifest({
+  version,
+  e2e = false,
+}: ManifestOptions): chrome.runtime.ManifestV3 {
   const origins = gameOrigins();
   return {
     manifest_version: 3,

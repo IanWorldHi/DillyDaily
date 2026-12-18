@@ -17,22 +17,37 @@ beforeEach(() => {
   fake = installFakeChrome();
 });
 
-const okData = async <T,>(reply: Promise<{ ok: true; data: T } | { ok: false; error: unknown }>) => {
+const okData = async <T>(reply: Promise<{ ok: true; data: T } | { ok: false; error: unknown }>) => {
   const r = await reply;
   assert(r.ok, `expected ok, got ${JSON.stringify(r)}`);
   return r.data;
 };
 
 const result = (over: Partial<Result> = {}): Result => ({
-  id: 'r1', playerId: 'p1', gameId: 'wordle', puzzleId: '1971', dayKey: '2026-01-11', score: 2,
-  failed: false, display: '2/6', raw: WORDLE, source: 'paste', percentile: null, createdAt: 1, v: 1,
+  id: 'r1',
+  playerId: 'p1',
+  gameId: 'wordle',
+  puzzleId: '1971',
+  dayKey: '2026-01-11',
+  score: 2,
+  failed: false,
+  display: '2/6',
+  raw: WORDLE,
+  source: 'paste',
+  percentile: null,
+  createdAt: 1,
+  v: 1,
   ...over,
 });
 
 describe('results commands', () => {
   it('PASTE_SHARE stores the share and names the game; duplicates are flagged', async () => {
     const first = await okData(handleCommand({ type: 'PASTE_SHARE', text: WORDLE }));
-    expect(first).toMatchObject({ name: 'Wordle', duplicate: false, result: { source: 'paste', raw: WORDLE } });
+    expect(first).toMatchObject({
+      name: 'Wordle',
+      duplicate: false,
+      result: { source: 'paste', raw: WORDLE },
+    });
     const again = await okData(handleCommand({ type: 'PASTE_SHARE', text: WORDLE }));
     expect(again.duplicate).toBe(true);
     expect(await getResults()).toHaveLength(1);
@@ -40,16 +55,20 @@ describe('results commands', () => {
 
   it('PASTE_SHARE rejects text it cannot parse', async () => {
     expect(await handleCommand({ type: 'PASTE_SHARE', text: 'hello' })).toMatchObject({
-      ok: false, error: { code: 'unrecognized' },
+      ok: false,
+      error: { code: 'unrecognized' },
     });
   });
 
   it('MARK_DONE / UNDO_TODAY', async () => {
     const done = await okData(handleCommand({ type: 'MARK_DONE', gameId: 'mini' }));
     expect(done.result).toMatchObject({ gameId: 'mini', source: 'manual', display: '✓' });
-    expect(await okData(handleCommand({ type: 'UNDO_TODAY', gameId: 'mini' }))).toEqual({ removed: 1 });
+    expect(await okData(handleCommand({ type: 'UNDO_TODAY', gameId: 'mini' }))).toEqual({
+      removed: 1,
+    });
     expect(await handleCommand({ type: 'MARK_DONE', gameId: 'nope' })).toMatchObject({
-      ok: false, error: { code: 'unknown-game' },
+      ok: false,
+      error: { code: 'unknown-game' },
     });
   });
 });
@@ -59,7 +78,8 @@ describe('list commands', () => {
     const { settings } = await okData(handleCommand({ type: 'ADD_DAILY', gameId: 'bandle' }));
     expect(settings.dailies.at(-1)).toBe('bandle');
     expect(await handleCommand({ type: 'ADD_DAILY', gameId: 'nope' })).toMatchObject({
-      ok: false, error: { code: 'unknown-game' },
+      ok: false,
+      error: { code: 'unknown-game' },
     });
   });
 
@@ -73,7 +93,8 @@ describe('list commands', () => {
     await handleCommand({ type: 'REMOVE_DAILY', gameId: 'krillion' });
     expect(KRILL.some((o) => fake.granted.has(o))).toBe(false);
     expect(fake.scriptsById.get('dilly-hook')?.matches).toEqual([
-      'https://www.nytimes.com/games/*', 'https://www.nytimes.com/crosswords/*',
+      'https://www.nytimes.com/games/*',
+      'https://www.nytimes.com/crosswords/*',
     ]);
 
     await handleCommand({ type: 'REMOVE_DAILY', gameId: 'connections' });
@@ -85,13 +106,17 @@ describe('list commands', () => {
 
   it('REMOVE_DAILY still succeeds when Chrome refuses to release a site', async () => {
     await fake.grant(KRILL);
-    fake.permissions.remove.mockRejectedValueOnce(new Error('You cannot remove required permissions.'));
+    fake.permissions.remove.mockRejectedValueOnce(
+      new Error('You cannot remove required permissions.'),
+    );
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect((await handleCommand({ type: 'REMOVE_DAILY', gameId: 'krillion' })).ok).toBe(true);
   });
 
   it('MOVE_DAILY, SET_THEME, COMPLETE_ONBOARDING', async () => {
-    const moved = await okData(handleCommand({ type: 'MOVE_DAILY', gameId: 'connections', dir: -1 }));
+    const moved = await okData(
+      handleCommand({ type: 'MOVE_DAILY', gameId: 'connections', dir: -1 }),
+    );
     expect(moved.settings.dailies.slice(0, 2)).toEqual(['connections', 'wordle']);
     const themed = await okData(handleCommand({ type: 'SET_THEME', theme: 'midnight' }));
     expect(themed.settings).toMatchObject({ theme: 'midnight', dailies: moved.settings.dailies });
@@ -100,14 +125,18 @@ describe('list commands', () => {
   });
 
   it('ADD_CUSTOM_GAME adds a game and caps how many there can be', async () => {
-    const { game, settings } = await okData(handleCommand({ type: 'ADD_CUSTOM_GAME', name: 'Golf', better: 'lower' }));
+    const { game, settings } = await okData(
+      handleCommand({ type: 'ADD_CUSTOM_GAME', name: 'Golf', better: 'lower' }),
+    );
     expect(game).toMatchObject({ name: 'Golf', custom: true });
     expect(settings.dailies.at(-1)).toBe(game.id);
 
-    for (let i = 1; i < LIMITS.customGames; i++) await handleCommand({ type: 'ADD_CUSTOM_GAME', name: `G${i}` });
+    for (let i = 1; i < LIMITS.customGames; i++)
+      await handleCommand({ type: 'ADD_CUSTOM_GAME', name: `G${i}` });
     expect((await getSettings()).customGames).toHaveLength(LIMITS.customGames);
     expect(await handleCommand({ type: 'ADD_CUSTOM_GAME', name: 'One more' })).toMatchObject({
-      ok: false, error: { code: 'invalid-input' },
+      ok: false,
+      error: { code: 'invalid-input' },
     });
   });
 
@@ -125,9 +154,12 @@ describe('list commands', () => {
 
   it('maps a quota error thrown by Chrome to quota', async () => {
     await getSettings();
-    fake.storage.sync.set.mockRejectedValueOnce(new Error('MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded'));
+    fake.storage.sync.set.mockRejectedValueOnce(
+      new Error('MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded'),
+    );
     expect(await handleCommand({ type: 'SET_THEME', theme: 'midnight' })).toMatchObject({
-      ok: false, error: { code: 'quota' },
+      ok: false,
+      error: { code: 'quota' },
     });
   });
 });
@@ -135,10 +167,12 @@ describe('list commands', () => {
 describe('arcade', () => {
   it('RECORD_ARCADE_RUN returns stats and whether it is a new high', async () => {
     expect(await okData(handleCommand({ type: 'RECORD_ARCADE_RUN', score: 50 }))).toEqual({
-      arcade: { high: 50, plays: 1 }, isNew: true,
+      arcade: { high: 50, plays: 1 },
+      isNew: true,
     });
     expect(await okData(handleCommand({ type: 'RECORD_ARCADE_RUN', score: 10 }))).toEqual({
-      arcade: { high: 50, plays: 2 }, isNew: false,
+      arcade: { high: 50, plays: 2 },
+      isNew: false,
     });
   });
 });
@@ -148,7 +182,11 @@ describe('export / import', () => {
     await handleCommand({ type: 'PASTE_SHARE', text: WORDLE });
     await recordArcadeRun(7);
     const { file } = await okData(handleCommand({ type: 'EXPORT_DATA' }));
-    expect(file).toMatchObject({ app: 'dillydaily', exportVersion: 1, arcade: { high: 7, plays: 1 } });
+    expect(file).toMatchObject({
+      app: 'dillydaily',
+      exportVersion: 1,
+      arcade: { high: 7, plays: 1 },
+    });
     expect(file.results[0]?.raw).toBe(WORDLE);
     expect(file.settings.dailies).toContain('wordle');
   });
@@ -161,9 +199,18 @@ describe('export / import', () => {
   });
 
   const exportFile = (over: Partial<ExportFile> = {}): ExportFile => ({
-    app: 'dillydaily', exportVersion: 1, exportedAt: 1,
-    settings: { dailies: ['krillion', 'ghost'], customGames: [], theme: 'ink-paper', onboarded: true },
-    results: [], arcade: { high: 3, plays: 40 }, ...over,
+    app: 'dillydaily',
+    exportVersion: 1,
+    exportedAt: 1,
+    settings: {
+      dailies: ['krillion', 'ghost'],
+      customGames: [],
+      theme: 'ink-paper',
+      onboarded: true,
+    },
+    results: [],
+    arcade: { high: 3, plays: 40 },
+    ...over,
   });
 
   it('merges results (stored copy wins), replaces settings, keeps the best arcade', async () => {
@@ -189,7 +236,9 @@ describe('export / import', () => {
   it('dedupes a manual check-off against a share for the same game and day', async () => {
     await local.set('results', [result()]);
     const manual = result({ id: 'm', puzzleId: '2026-01-11', source: 'manual' });
-    expect(await okData(handleCommand({ type: 'IMPORT_DATA', file: exportFile({ results: [manual] }) }))).toEqual({
+    expect(
+      await okData(handleCommand({ type: 'IMPORT_DATA', file: exportFile({ results: [manual] }) })),
+    ).toEqual({
       results: 0,
     });
   });
@@ -203,12 +252,14 @@ describe('export / import', () => {
   it('rejects files that are not exports or are too large', async () => {
     for (const file of [null, 'text', { app: 'other' }, { ...exportFile(), exportVersion: 2 }]) {
       expect(await handleCommand({ type: 'IMPORT_DATA', file })).toMatchObject({
-        ok: false, error: { code: 'invalid-import' },
+        ok: false,
+        error: { code: 'invalid-import' },
       });
     }
     const big = exportFile({ results: [result({ raw: 'x'.repeat(LIMITS.importBytes) })] });
     expect(await handleCommand({ type: 'IMPORT_DATA', file: big })).toMatchObject({
-      ok: false, error: { code: 'invalid-import' },
+      ok: false,
+      error: { code: 'invalid-import' },
     });
     expect(await getResults()).toEqual([]);
   });
@@ -250,7 +301,8 @@ describe('SYNC_CONTENT_SCRIPTS and errors', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     fake.storage.local.get.mockRejectedValueOnce(new Error('disk on fire'));
     expect(await handleCommand({ type: 'UNDO_TODAY', gameId: 'mini' })).toEqual({
-      ok: false, error: { code: 'internal', message: 'disk on fire' },
+      ok: false,
+      error: { code: 'internal', message: 'disk on fire' },
     });
     expect(error.mock.calls[0]?.[0]).toMatch(/^DillyDaily/);
   });

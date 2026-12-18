@@ -29,7 +29,10 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
   const { poses, scale, contentWidth, scrolls } = fanLayout(cards.length, width);
 
   // Cards that turned face-up since the last render get the flip animation.
-  const playedKey = cards.filter((c) => c.result).map((c) => c.game.id).join(',');
+  const playedKey = cards
+    .filter((c) => c.result)
+    .map((c) => c.game.id)
+    .join(',');
   const [seen, setSeen] = useState(playedKey);
   const [flipping, setFlipping] = useState<ReadonlySet<string>>(new Set());
   if (seen !== playedKey) {
@@ -55,7 +58,8 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
       className={scrolls ? 'dd-hand dd-hand--scroll' : 'dd-hand'}
       onWheel={(e) => {
         // Let a mouse wheel scroll a long hand sideways.
-        if (scrolls && Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+        if (scrolls && Math.abs(e.deltaY) > Math.abs(e.deltaX))
+          e.currentTarget.scrollLeft += e.deltaY;
       }}
     >
       <div
@@ -68,7 +72,9 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
         {cards.map(({ game, result }, i) => {
           const pose = poses[i] ?? { x: 0, y: 0, rotate: 0 };
           const selected = game.id === selectedId;
-          const status = result ? `played, ${result.failed ? 'failed' : result.display}` : 'not played yet';
+          const status = result
+            ? `played, ${result.failed ? 'failed' : result.display}`
+            : 'not played yet';
           return (
             <button
               key={game.id}

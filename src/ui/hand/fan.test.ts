@@ -19,7 +19,8 @@ describe('fanLayout', () => {
   it('keeps every card at least a readable strip apart, scrolling when needed', () => {
     for (let n = 2; n <= 15; n += 1) {
       const { poses, contentWidth, scale } = fanLayout(n, 360);
-      for (let i = 1; i < n; i += 1) expect(poses[i]!.x - poses[i - 1]!.x).toBeGreaterThanOrEqual(35);
+      for (let i = 1; i < n; i += 1)
+        expect(poses[i]!.x - poses[i - 1]!.x).toBeGreaterThanOrEqual(35);
       expect(contentWidth).toBeGreaterThanOrEqual(poses[n - 1]!.x + CARD_W * scale);
     }
     expect(fanLayout(15, 360).scrolls).toBe(true);

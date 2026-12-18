@@ -87,7 +87,11 @@ describe('summarize', () => {
   it('higher-is-better points with fixed buckets over 0..max', () => {
     const results = [100, 365, 650, 700].map((s, i) => result('krillion', `2026-12-1${i}`, s));
     const s = summarize(results, krillion);
-    expect(s).toMatchObject({ best: 700, bestDisplay: '700', average: (100 + 365 + 650 + 700) / 4 });
+    expect(s).toMatchObject({
+      best: 700,
+      bestDisplay: '700',
+      average: (100 + 365 + 650 + 700) / 4,
+    });
     expect(s.distribution).toEqual([
       { label: '0–140', count: 1 },
       { label: '140–280', count: 0 },
@@ -101,7 +105,13 @@ describe('summarize', () => {
     const results = [31, 45, 90, 131].map((s, i) => result('mini', `2026-12-1${i}`, s));
     const s = summarize(results, mini);
     expect(s).toMatchObject({ best: 31, bestDisplay: '0:31' });
-    expect(s.distribution.map((d) => d.label)).toEqual(['0:31–0:51', '0:51–1:11', '1:11–1:31', '1:31–1:51', '1:51–2:11']);
+    expect(s.distribution.map((d) => d.label)).toEqual([
+      '0:31–0:51',
+      '0:51–1:11',
+      '1:11–1:31',
+      '1:31–1:51',
+      '1:51–2:11',
+    ]);
     expect(s.distribution.map((d) => d.count)).toEqual([2, 0, 1, 0, 1]);
   });
 
@@ -118,7 +128,10 @@ describe('summarize', () => {
   });
 
   it('connections distribution runs 0..3 mistakes plus X', () => {
-    const results = [result('connections', '2026-12-10', 0), result('connections', '2026-12-11', null, true)];
+    const results = [
+      result('connections', '2026-12-10', 0),
+      result('connections', '2026-12-11', null, true),
+    ];
     const s = summarize(results, connections);
     expect(s.distribution.map((d) => d.label)).toEqual(['0', '1', '2', '3', 'X']);
     expect(s.average).toBe(2);
@@ -126,7 +139,10 @@ describe('summarize', () => {
   });
 
   it('check games are just played', () => {
-    const results = [result('custom-1', '2026-12-10', null), result('custom-1', '2026-12-11', null)];
+    const results = [
+      result('custom-1', '2026-12-10', null),
+      result('custom-1', '2026-12-11', null),
+    ];
     expect(summarize(results, custom)).toMatchObject({
       played: 2,
       wins: 2,

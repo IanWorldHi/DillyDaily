@@ -15,7 +15,8 @@ describe('manifest', () => {
 
   it('offers every catalog site as optional, https only, nothing broad', () => {
     const origins = manifest.optional_host_permissions ?? [];
-    for (const host of CATALOG.flatMap((g) => g.hosts)) expect(origins).toContain(`https://${host}/*`);
+    for (const host of CATALOG.flatMap((g) => g.hosts))
+      expect(origins).toContain(`https://${host}/*`);
     for (const o of origins) expect(o).toMatch(/^https:\/\/[a-z0-9.-]+\/\*$/);
     expect(new Set(origins).size).toBe(origins.length);
   });
@@ -28,7 +29,9 @@ describe('manifest', () => {
       action: { default_popup: 'index.html' },
       options_ui: { page: 'options.html', open_in_tab: true },
       background: { service_worker: 'background.js', type: 'module' },
-      content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'" },
+      content_security_policy: {
+        extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'",
+      },
     });
   });
 

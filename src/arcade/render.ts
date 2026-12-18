@@ -103,12 +103,20 @@ const SHAKE_S = 0.35;
 
 export const formatScore = (n: number): string => n.toLocaleString('en-US');
 
-export function render(ctx: CanvasRenderingContext2D, state: GameState, pal: Palette, view: View): void {
+export function render(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  pal: Palette,
+  view: View,
+): void {
   ctx.save();
   const shaking = !view.reducedMotion && state.status === 'over' && state.overTime < SHAKE_S;
   if (shaking) {
     const fade = 1 - state.overTime / SHAKE_S;
-    ctx.translate(Math.sin(state.overTime * 90) * 4 * fade, Math.cos(state.overTime * 70) * 2 * fade);
+    ctx.translate(
+      Math.sin(state.overTime * 90) * 4 * fade,
+      Math.cos(state.overTime * 70) * 2 * fade,
+    );
   }
   drawBackdrop(ctx, state, pal, view.reducedMotion);
   drawGround(ctx, state.distance, pal);
@@ -123,7 +131,12 @@ export function render(ctx: CanvasRenderingContext2D, state: GameState, pal: Pal
   if (state.status === 'over') drawOver(ctx, state, pal, view);
 }
 
-function drawBackdrop(ctx: CanvasRenderingContext2D, state: GameState, pal: Palette, still: boolean): void {
+function drawBackdrop(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  pal: Palette,
+  still: boolean,
+): void {
   ctx.fillStyle = pal.card;
   ctx.fillRect(-10, -10, WORLD_W + 20, WORLD_H + 20);
 
@@ -160,7 +173,13 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, state: GameState, pal: Pale
   ctx.stroke();
 }
 
-function drawBackdropCard(ctx: CanvasRenderingContext2D, x: number, y: number, tilt: number, pal: Palette): void {
+function drawBackdropCard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tilt: number,
+  pal: Palette,
+): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
@@ -205,20 +224,34 @@ function drawGround(ctx: CanvasRenderingContext2D, distance: number, pal: Palett
   ctx.strokeRect(-10, GROUND_Y, WORLD_W + 20, 8);
 }
 
-function drawThing(ctx: CanvasRenderingContext2D, thing: Thing, time: number, pal: Palette, still: boolean): void {
+function drawThing(
+  ctx: CanvasRenderingContext2D,
+  thing: Thing,
+  time: number,
+  pal: Palette,
+  still: boolean,
+): void {
   if (thing.kind === 'chips') {
     const stacks = thing.w > 30 ? 2 : 1;
     const stackW = (thing.w - (stacks - 1) * 2) / stacks;
-    for (let s = 0; s < stacks; s++) drawChipStack(ctx, thing.x + s * (stackW + 2), stackW, thing.size, pal);
+    for (let s = 0; s < stacks; s++)
+      drawChipStack(ctx, thing.x + s * (stackW + 2), stackW, thing.size, pal);
     return;
   }
   const cx = thing.x + thing.w / 2;
   const cy = GROUND_Y - thing.y - thing.h / 2;
-  if (thing.kind === 'dice') drawDie(ctx, cx, cy, thing.w, still ? 0.15 : thing.x * 0.035, (thing.id % 6) + 1, pal);
+  if (thing.kind === 'dice')
+    drawDie(ctx, cx, cy, thing.w, still ? 0.15 : thing.x * 0.035, (thing.id % 6) + 1, pal);
   else drawToken(ctx, cx, cy, thing.w / 2, still ? 1 : Math.cos(time * 5 + thing.id), pal);
 }
 
-function drawChipStack(ctx: CanvasRenderingContext2D, x: number, w: number, size: number, pal: Palette): void {
+function drawChipStack(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  w: number,
+  size: number,
+  pal: Palette,
+): void {
   ctx.lineWidth = 2;
   ctx.strokeStyle = pal.ink;
   for (let i = 0; i < size; i++) {
@@ -237,14 +270,47 @@ function drawChipStack(ctx: CanvasRenderingContext2D, x: number, w: number, size
 
 const PIPS: Record<number, [number, number][]> = {
   1: [[0, 0]],
-  2: [[-1, -1], [1, 1]],
-  3: [[-1, -1], [0, 0], [1, 1]],
-  4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-  5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
-  6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+  2: [
+    [-1, -1],
+    [1, 1],
+  ],
+  3: [
+    [-1, -1],
+    [0, 0],
+    [1, 1],
+  ],
+  4: [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ],
+  5: [
+    [-1, -1],
+    [1, -1],
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+  6: [
+    [-1, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [1, 1],
+  ],
 };
 
-function drawDie(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, angle: number, face: number, pal: Palette): void {
+function drawDie(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  angle: number,
+  face: number,
+  pal: Palette,
+): void {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
@@ -264,7 +330,14 @@ function drawDie(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: nu
   ctx.restore();
 }
 
-function drawToken(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, turn: number, pal: Palette): void {
+function drawToken(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  turn: number,
+  pal: Palette,
+): void {
   const squash = Math.max(0.18, Math.abs(turn));
   ctx.fillStyle = pal.accent;
   ctx.strokeStyle = pal.ink;
@@ -283,15 +356,28 @@ function drawToken(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: num
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, pal: Palette): void {
   const box = heroBox(state.hero);
-  drawHero(ctx, box.x, GROUND_Y - box.y - box.h, box.w, box.h, {
-    ducking: state.hero.ducking,
-    airborne: state.hero.y > 0,
-    stride: state.distance,
-    dazed: state.status === 'over',
-  }, pal);
+  drawHero(
+    ctx,
+    box.x,
+    GROUND_Y - box.y - box.h,
+    box.w,
+    box.h,
+    {
+      ducking: state.hero.ducking,
+      airborne: state.hero.y > 0,
+      stride: state.distance,
+      dazed: state.status === 'over',
+    },
+    pal,
+  );
 }
 
-function drawPickup(ctx: CanvasRenderingContext2D, state: GameState, pal: Palette, still: boolean): void {
+function drawPickup(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  pal: Palette,
+  still: boolean,
+): void {
   const age = state.time - state.lastPickup;
   if (state.lastPickup < 0 || age > 0.7) return;
   const rise = still ? 0 : age * 30;
@@ -345,7 +431,16 @@ function drawOver(ctx: CanvasRenderingContext2D, state: GameState, pal: Palette,
   statTile(ctx, 'BEST', formatScore(Math.max(view.high, final)), WORLD_W / 2 + 4, top + 48, pal);
   if (view.newBestAt !== null) tag(ctx, 'NEW BEST', WORLD_W / 2 + 58, top + 44, pal);
   const ready = canRestart(state);
-  pill(ctx, 'Space to retry', WORLD_W / 2, top + 106, 156, ready ? pal.buttonActive : pal.stat, ready ? pal.onButton : pal.muted, pal);
+  pill(
+    ctx,
+    'Space to retry',
+    WORLD_W / 2,
+    top + 106,
+    156,
+    ready ? pal.buttonActive : pal.stat,
+    ready ? pal.onButton : pal.muted,
+    pal,
+  );
 }
 
 function scrim(ctx: CanvasRenderingContext2D, pal: Palette): void {
@@ -355,7 +450,15 @@ function scrim(ctx: CanvasRenderingContext2D, pal: Palette): void {
   ctx.globalAlpha = 1;
 }
 
-function panel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, pal: Palette): void {
+function panel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  pal: Palette,
+): void {
   ctx.fillStyle = pal.ink;
   ctx.beginPath();
   ctx.roundRect(x, y + 4, w, h, 12);
@@ -369,7 +472,14 @@ function panel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
   ctx.stroke();
 }
 
-function statTile(ctx: CanvasRenderingContext2D, label: string, value: string, x: number, y: number, pal: Palette): void {
+function statTile(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  value: string,
+  x: number,
+  y: number,
+  pal: Palette,
+): void {
   ctx.fillStyle = pal.stat;
   ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 2;
@@ -386,12 +496,27 @@ function statTile(ctx: CanvasRenderingContext2D, label: string, value: string, x
   ctx.fillText(label, x + 48, y + 39);
 }
 
-function pill(ctx: CanvasRenderingContext2D, label: string, cx: number, y: number, w: number, fill: string, text: string, pal: Palette): void {
+function pill(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  cx: number,
+  y: number,
+  w: number,
+  fill: string,
+  text: string,
+  pal: Palette,
+): void {
   panel(ctx, cx - w / 2, y, w, 32, fill, pal);
   centeredText(ctx, label, y + 22, `17px ${DISPLAY}`, text);
 }
 
-function tag(ctx: CanvasRenderingContext2D, label: string, cx: number, cy: number, pal: Palette): void {
+function tag(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  cx: number,
+  cy: number,
+  pal: Palette,
+): void {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(-0.08);
@@ -410,7 +535,13 @@ function tag(ctx: CanvasRenderingContext2D, label: string, cx: number, cy: numbe
   ctx.restore();
 }
 
-function ribbon(ctx: CanvasRenderingContext2D, label: string, x: number, y: number, pal: Palette): void {
+function ribbon(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  x: number,
+  y: number,
+  pal: Palette,
+): void {
   ctx.font = `15px ${DISPLAY}`;
   const w = ctx.measureText(label).width + 16;
   ctx.fillStyle = pal.ribbon;
@@ -423,7 +554,13 @@ function ribbon(ctx: CanvasRenderingContext2D, label: string, x: number, y: numb
   ctx.fillText(label, x + 8, y + 18);
 }
 
-function centeredText(ctx: CanvasRenderingContext2D, text: string, y: number, font: string, color: string): void {
+function centeredText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  y: number,
+  font: string,
+  color: string,
+): void {
   ctx.font = font;
   ctx.textAlign = 'center';
   ctx.fillStyle = color;
@@ -431,7 +568,14 @@ function centeredText(ctx: CanvasRenderingContext2D, text: string, y: number, fo
 }
 
 /** Cream display text with an ink outline and drop, like the popup's `.out` headings. */
-function outlinedText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, pal: Palette): void {
+function outlinedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  pal: Palette,
+): void {
   ctx.font = `${size}px ${DISPLAY}`;
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';

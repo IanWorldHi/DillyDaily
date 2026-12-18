@@ -29,10 +29,18 @@ const VERDICT = {
 /** The selected card's details and actions. */
 export function DetailPanel({ id, labelledBy, game, today, results, todayKey }: Props) {
   const mine = results.filter((r) => r.gameId === game.id);
-  const streak = currentStreak(mine.map((r) => r.dayKey), todayKey);
+  const streak = currentStreak(
+    mine.map((r) => r.dayKey),
+    todayKey,
+  );
   const { best, bestDisplay } = summarize(mine, game);
   // Tiles are narrow: '31k' rather than '31,000'.
-  const bestText = best == null ? '—' : game.scoring.kind === 'points' ? compactPoints(best) : (bestDisplay ?? '—');
+  const bestText =
+    best == null
+      ? '—'
+      : game.scoring.kind === 'points'
+        ? compactPoints(best)
+        : (bestDisplay ?? '—');
   const comparison = useComparison(game, results, todayKey);
   const avgRow = comparison?.rows[0];
   const verdict = avgRow?.verdict ? VERDICT[avgRow.verdict] : null;
@@ -41,7 +49,9 @@ export function DetailPanel({ id, labelledBy, game, today, results, todayKey }: 
     <Panel id={id} role="tabpanel" aria-labelledby={labelledBy} className="dd-detail">
       <div className="dd-detail__head">
         <h2 className="dd-detail__name dd-display">{game.name}</h2>
-        <span className={today ? 'dd-tag dd-tag--done' : 'dd-tag dd-tag--todo'}>{today ? 'CLEARED' : 'TO PLAY'}</span>
+        <span className={today ? 'dd-tag dd-tag--done' : 'dd-tag dd-tag--todo'}>
+          {today ? 'CLEARED' : 'TO PLAY'}
+        </span>
         {verdict && avgRow && (
           <span className="dd-detail__vs">
             you {avgRow.mine} · world {avgRow.theirs}
@@ -88,7 +98,11 @@ function Actions({ game, today }: { game: Game; today: Result | null }) {
       value = n;
     }
     setScoreError(null);
-    const data = await run(value === undefined ? { type: 'MARK_DONE', gameId: game.id } : { type: 'MARK_DONE', gameId: game.id, score: value });
+    const data = await run(
+      value === undefined
+        ? { type: 'MARK_DONE', gameId: game.id }
+        : { type: 'MARK_DONE', gameId: game.id, score: value },
+    );
     if (!data) return;
     setScore('');
     toast(data.duplicate ? `${game.name} was already done today.` : `${game.name} marked done.`, {

@@ -65,9 +65,7 @@ function averageOf(results: Result[], failValue: number | null): number | null {
 
 // Scores of the results that weren't failed, in input order.
 function scoresOf(results: Result[]): number[] {
-  return results
-    .map((r) => (r.failed ? null : r.score))
-    .filter((s): s is number => s != null);
+  return results.map((r) => (r.failed ? null : r.score)).filter((s): s is number => s != null);
 }
 
 // Guesses (1..max) and mistakes (0..max-1) with a fixed max get one bar per value, plus 'X'
@@ -78,7 +76,10 @@ function discreteDistribution(results: Result[], game: Game, max: number): Distr
   const last = kind === 'mistakes' ? max - 1 : max;
   const rows: DistributionRow[] = [];
   for (let v = first; v <= last; v += 1) {
-    rows.push({ label: String(v), count: results.filter((r) => !r.failed && r.score === v).length });
+    rows.push({
+      label: String(v),
+      count: results.filter((r) => !r.failed && r.score === v).length,
+    });
   }
   if (failValue != null) {
     rows.push({ label: 'X', count: results.filter((r) => r.failed).length });

@@ -17,12 +17,25 @@ describe('reconcileContentScripts', () => {
   it('registers both scripts on granted sites, narrowing NYT to its game paths', async () => {
     await fake.grant([originFor('www.nytimes.com'), originFor('bandle.app')]);
     expect(await reconcileContentScripts()).toEqual(['bandle.app', 'www.nytimes.com']);
-    const matches = ['https://bandle.app/*', 'https://www.nytimes.com/games/*', 'https://www.nytimes.com/crosswords/*'];
+    const matches = [
+      'https://bandle.app/*',
+      'https://www.nytimes.com/games/*',
+      'https://www.nytimes.com/crosswords/*',
+    ];
     expect(fake.scriptsById.get(HOOK_ID)).toEqual({
-      id: HOOK_ID, js: ['content/hook-main.js'], matches, world: 'MAIN', runAt: 'document_start',
-      allFrames: false, persistAcrossSessions: true,
+      id: HOOK_ID,
+      js: ['content/hook-main.js'],
+      matches,
+      world: 'MAIN',
+      runAt: 'document_start',
+      allFrames: false,
+      persistAcrossSessions: true,
     });
-    expect(fake.scriptsById.get(RELAY_ID)).toMatchObject({ js: ['content/relay.js'], matches, world: 'ISOLATED' });
+    expect(fake.scriptsById.get(RELAY_ID)).toMatchObject({
+      js: ['content/relay.js'],
+      matches,
+      world: 'ISOLATED',
+    });
   });
 
   it('ignores granted origins that are not game sites', async () => {
@@ -36,7 +49,10 @@ describe('reconcileContentScripts', () => {
     await fake.grant([originFor('framed.wtf')]);
     await reconcileContentScripts();
     expect(fake.scripting.updateContentScripts).toHaveBeenCalledTimes(1);
-    expect(fake.scriptsById.get(RELAY_ID)?.matches).toEqual(['https://bandle.app/*', 'https://framed.wtf/*']);
+    expect(fake.scriptsById.get(RELAY_ID)?.matches).toEqual([
+      'https://bandle.app/*',
+      'https://framed.wtf/*',
+    ]);
 
     await reconcileContentScripts();
     expect(fake.scripting.updateContentScripts).toHaveBeenCalledTimes(1); // nothing changed

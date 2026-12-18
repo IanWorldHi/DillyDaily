@@ -11,7 +11,10 @@ import { enqueueWrite } from './queue';
 
 type Sender = chrome.runtime.MessageSender;
 
-const fail = (code: ErrorCode, message: string) => ({ ok: false as const, error: { code, message } });
+const fail = (code: ErrorCode, message: string) => ({
+  ok: false as const,
+  error: { code, message },
+});
 
 export function isExtensionPage(sender: Sender): boolean {
   return typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
@@ -33,7 +36,8 @@ const SHARE_ERRORS = {
 
 async function routeShare(msg: unknown, sender: Sender): Promise<ShareReply> {
   if (!isShareCaptured(msg)) {
-    const looksLikeShare = typeof msg === 'object' && msg !== null && 'type' in msg && msg.type === 'SHARE_CAPTURED';
+    const looksLikeShare =
+      typeof msg === 'object' && msg !== null && 'type' in msg && msg.type === 'SHARE_CAPTURED';
     if (looksLikeShare) return fail('invalid-message', 'Malformed share.');
     console.warn('DillyDaily: blocked a message from a content script', sender.url);
     return fail('forbidden', 'Not allowed.');
@@ -49,7 +53,10 @@ async function routeShare(msg: unknown, sender: Sender): Promise<ShareReply> {
     if (!res.ok) return fail(res.reason, SHARE_ERRORS[res.reason]);
     if (!res.duplicate) flashCaptured();
     const { gameId, display } = res.result;
-    return { ok: true, data: { name: getCatalogGame(gameId)?.name ?? gameId, display, duplicate: res.duplicate } };
+    return {
+      ok: true,
+      data: { name: getCatalogGame(gameId)?.name ?? gameId, display, duplicate: res.duplicate },
+    };
   } catch (err) {
     console.error('DillyDaily: share ingest failed', err);
     // Content scripts get a bare code: no error details leave the extension.

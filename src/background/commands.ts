@@ -16,8 +16,21 @@ import type { ExportFile, Settings } from '../shared/types';
 import { getCatalogGame } from '../lib/catalog';
 import { defaultSettings } from '../data/read';
 import {
-  addCustomGame, addDaily, allGames, clearAll, getArcade, getProfile, getResults, getSettings,
-  isQuotaError, mergeArcade, mergeResults, moveDaily, recordArcadeRun, removeDaily, saveSettings,
+  addCustomGame,
+  addDaily,
+  allGames,
+  clearAll,
+  getArcade,
+  getProfile,
+  getResults,
+  getSettings,
+  isQuotaError,
+  mergeArcade,
+  mergeResults,
+  moveDaily,
+  recordArcadeRun,
+  removeDaily,
+  saveSettings,
   updateSettings,
 } from '../data/repo';
 import { ingestShare, markDone, undoToday } from './ingest';
@@ -58,7 +71,8 @@ async function unneededOrigins(gameId: string, settings: Settings): Promise<stri
 const handlers: Handlers = {
   async PASTE_SHARE({ text }) {
     const res = await ingestShare(text, { source: 'paste' });
-    if (!res.ok) return fail('unrecognized', "That doesn't look like a share from a game DillyDaily knows.");
+    if (!res.ok)
+      return fail('unrecognized', "That doesn't look like a share from a game DillyDaily knows.");
     return ok({ result: res.result, duplicate: res.duplicate, name: gameName(res.result.gameId) });
   },
 
@@ -115,8 +129,19 @@ const handlers: Handlers = {
   },
 
   async EXPORT_DATA() {
-    const [settings, results, arcade] = await Promise.all([getSettings(), getResults(), getArcade()]);
-    const file: ExportFile = { app: 'dillydaily', exportVersion: 1, exportedAt: Date.now(), settings, results, arcade };
+    const [settings, results, arcade] = await Promise.all([
+      getSettings(),
+      getResults(),
+      getArcade(),
+    ]);
+    const file: ExportFile = {
+      app: 'dillydaily',
+      exportVersion: 1,
+      exportedAt: Date.now(),
+      settings,
+      results,
+      arcade,
+    };
     return ok({ file });
   },
 
@@ -127,7 +152,8 @@ const handlers: Handlers = {
     } catch {
       return fail('invalid-import', "That isn't a DillyDaily export file.");
     }
-    if (bytes > LIMITS.importBytes) return fail('invalid-import', 'That file is too large to import.');
+    if (bytes > LIMITS.importBytes)
+      return fail('invalid-import', 'That file is too large to import.');
     const parsed = toExportFile(file, defaultSettings());
     if (!parsed) return fail('invalid-import', "That isn't a DillyDaily export file.");
 

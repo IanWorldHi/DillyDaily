@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { createArcade, type ArcadeController } from './loop';
 import './arcade.css';
 
@@ -16,7 +24,10 @@ function randomSeed(): number {
 function loadFonts(): Promise<unknown> {
   // Canvas text does not trigger @font-face loading on its own.
   if (!('fonts' in document)) return Promise.resolve();
-  return Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('500 12px Rubik')]);
+  return Promise.all([
+    document.fonts.load('20px "Lilita One"'),
+    document.fonts.load('500 12px Rubik'),
+  ]);
 }
 
 export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {

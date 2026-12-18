@@ -74,7 +74,10 @@ describe('installHook', () => {
     expect(await clipboard.writeText('Wordle 1 971 2/6')).toBe(16);
     await clipboard.writeText('Wordle 1 971 2/6');
     expect(posted()).toEqual([
-      { msg: { source: 'dilly-hook', type: 'share', text: 'Wordle 1 971 2/6', percentile: null }, origin: location.origin },
+      {
+        msg: { source: 'dilly-hook', type: 'share', text: 'Wordle 1 971 2/6', percentile: null },
+        origin: location.origin,
+      },
     ]);
   });
 
@@ -101,7 +104,9 @@ describe('installHook', () => {
     area.focus();
     area.setSelectionRange(5, 26);
     document.dispatchEvent(new Event('copy'));
-    await vi.waitFor(() => expect(posted()[0]?.msg).toMatchObject({ text: 'Connections\nPuzzle #1' }));
+    await vi.waitFor(() =>
+      expect(posted()[0]?.msg).toMatchObject({ text: 'Connections\nPuzzle #1' }),
+    );
     area.remove();
   });
 

@@ -42,7 +42,9 @@ describe('CardArt', () => {
   it('uses initials for custom games', () => {
     expect(initialsOf('Daily Darts')).toBe('DD');
     expect(initialsOf('kakuro')).toBe('KA');
-    const { container } = render(<CardArt game={{ id: 'custom-x', name: 'Daily Darts', color: '#888888' }} />);
+    const { container } = render(
+      <CardArt game={{ id: 'custom-x', name: 'Daily Darts', color: '#888888' }} />,
+    );
     expect(container.querySelector('text')).toHaveTextContent('DD');
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });

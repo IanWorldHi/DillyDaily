@@ -12,7 +12,12 @@ import {
   toSettings,
 } from './validate';
 
-const defaults: Settings = { dailies: ['wordle'], customGames: [], theme: 'pocket-light', onboarded: false };
+const defaults: Settings = {
+  dailies: ['wordle'],
+  customGames: [],
+  theme: 'pocket-light',
+  onboarded: false,
+};
 
 const result: Result = {
   id: 'r1',
@@ -35,10 +40,15 @@ describe('isHttpUrl', () => {
     expect(isHttpUrl('https://krillion.io')).toBe(true);
     expect(isHttpUrl('http://example.com/x?y=1')).toBe(true);
   });
-  it.each(['javascript:alert(1)', 'data:text/html,hi', 'file:///c:/x', 'chrome://settings', 'not a url', '', 42])(
-    'rejects %s',
-    (v) => expect(isHttpUrl(v)).toBe(false),
-  );
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,hi',
+    'file:///c:/x',
+    'chrome://settings',
+    'not a url',
+    '',
+    42,
+  ])('rejects %s', (v) => expect(isHttpUrl(v)).toBe(false));
   it('rejects overlong URLs', () => {
     expect(isHttpUrl(`https://a.com/${'x'.repeat(LIMITS.url)}`)).toBe(false);
   });
@@ -46,11 +56,19 @@ describe('isHttpUrl', () => {
 
 describe('isShareCaptured', () => {
   it('accepts a well-formed share', () => {
-    expect(isShareCaptured({ type: 'SHARE_CAPTURED', text: 'Wordle 1 3/6', percentile: null })).toBe(true);
+    expect(
+      isShareCaptured({ type: 'SHARE_CAPTURED', text: 'Wordle 1 3/6', percentile: null }),
+    ).toBe(true);
     expect(isShareCaptured({ type: 'SHARE_CAPTURED', text: 'x', percentile: 72 })).toBe(true);
   });
   it('rejects oversized, empty or mistyped payloads', () => {
-    expect(isShareCaptured({ type: 'SHARE_CAPTURED', text: 'x'.repeat(LIMITS.shareText + 1), percentile: null })).toBe(false);
+    expect(
+      isShareCaptured({
+        type: 'SHARE_CAPTURED',
+        text: 'x'.repeat(LIMITS.shareText + 1),
+        percentile: null,
+      }),
+    ).toBe(false);
     expect(isShareCaptured({ type: 'SHARE_CAPTURED', text: '', percentile: null })).toBe(false);
     expect(isShareCaptured({ type: 'SHARE_CAPTURED', text: 5, percentile: null })).toBe(false);
     expect(isShareCaptured({ type: 'SHARE_CAPTURED', text: 'x', percentile: 101 })).toBe(false);
@@ -70,8 +88,13 @@ describe('parseCommand', () => {
     expect(parseCommand([])).toBeNull();
   });
   it('strips unknown fields', () => {
-    expect(parseCommand({ type: 'DELETE_ALL_DATA', extra: true })).toEqual({ type: 'DELETE_ALL_DATA' });
-    expect(parseCommand({ type: 'ADD_DAILY', gameId: 'wordle', admin: true })).toEqual({ type: 'ADD_DAILY', gameId: 'wordle' });
+    expect(parseCommand({ type: 'DELETE_ALL_DATA', extra: true })).toEqual({
+      type: 'DELETE_ALL_DATA',
+    });
+    expect(parseCommand({ type: 'ADD_DAILY', gameId: 'wordle', admin: true })).toEqual({
+      type: 'ADD_DAILY',
+      gameId: 'wordle',
+    });
   });
   it('validates game ids', () => {
     expect(parseCommand({ type: 'ADD_DAILY', gameId: '../etc' })).toBeNull();
@@ -79,8 +102,15 @@ describe('parseCommand', () => {
     expect(parseCommand({ type: 'REMOVE_DAILY', gameId: 'custom-my-game-a1b2c3' })).not.toBeNull();
   });
   it('validates MARK_DONE scores', () => {
-    expect(parseCommand({ type: 'MARK_DONE', gameId: 'wordle' })).toEqual({ type: 'MARK_DONE', gameId: 'wordle' });
-    expect(parseCommand({ type: 'MARK_DONE', gameId: 'wordle', score: 12 })).toEqual({ type: 'MARK_DONE', gameId: 'wordle', score: 12 });
+    expect(parseCommand({ type: 'MARK_DONE', gameId: 'wordle' })).toEqual({
+      type: 'MARK_DONE',
+      gameId: 'wordle',
+    });
+    expect(parseCommand({ type: 'MARK_DONE', gameId: 'wordle', score: 12 })).toEqual({
+      type: 'MARK_DONE',
+      gameId: 'wordle',
+      score: 12,
+    });
     expect(parseCommand({ type: 'MARK_DONE', gameId: 'wordle', score: Number.NaN })).toBeNull();
     expect(parseCommand({ type: 'MARK_DONE', gameId: 'wordle', score: '12' })).toBeNull();
   });
@@ -89,14 +119,20 @@ describe('parseCommand', () => {
     expect(parseCommand({ type: 'MOVE_DAILY', gameId: 'wordle', dir: 5 })).toBeNull();
   });
   it('validates ADD_CUSTOM_GAME', () => {
-    expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: '  Quordle  ', url: 'https://q.com' })).toEqual({
+    expect(
+      parseCommand({ type: 'ADD_CUSTOM_GAME', name: '  Quordle  ', url: 'https://q.com' }),
+    ).toEqual({
       type: 'ADD_CUSTOM_GAME',
       name: 'Quordle',
       url: 'https://q.com',
     });
-    expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', url: 'javascript:alert(1)' })).toBeNull();
+    expect(
+      parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', url: 'javascript:alert(1)' }),
+    ).toBeNull();
     expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: '   ' })).toBeNull();
-    expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'x'.repeat(LIMITS.gameName + 1) })).toBeNull();
+    expect(
+      parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'x'.repeat(LIMITS.gameName + 1) }),
+    ).toBeNull();
     expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', better: 'sideways' })).toBeNull();
   });
   it('validates SET_THEME and RECORD_ARCADE_RUN', () => {
@@ -109,7 +145,9 @@ describe('parseCommand', () => {
   });
   it('rejects PASTE_SHARE text that is empty or too long', () => {
     expect(parseCommand({ type: 'PASTE_SHARE', text: '' })).toBeNull();
-    expect(parseCommand({ type: 'PASTE_SHARE', text: 'x'.repeat(LIMITS.shareText + 1) })).toBeNull();
+    expect(
+      parseCommand({ type: 'PASTE_SHARE', text: 'x'.repeat(LIMITS.shareText + 1) }),
+    ).toBeNull();
   });
 });
 
@@ -177,7 +215,14 @@ describe('toArcade', () => {
 });
 
 describe('toExportFile', () => {
-  const file = { app: 'dillydaily', exportVersion: 1, exportedAt: 5, settings: defaults, results: [result], arcade: { high: 9, plays: 2 } };
+  const file = {
+    app: 'dillydaily',
+    exportVersion: 1,
+    exportedAt: 5,
+    settings: defaults,
+    results: [result],
+    arcade: { high: 9, plays: 2 },
+  };
   it('round-trips a valid export', () => {
     expect(toExportFile(file, defaults)).toEqual({ file, dropped: 0 });
   });

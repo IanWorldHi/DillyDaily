@@ -3,7 +3,12 @@ import './Panel.css';
 
 /** A cream card-stock panel with an ink outline and hard shadow. */
 export function Panel({ className, ...rest }: HTMLAttributes<HTMLElement>) {
-  return <section className={['dd-panel', 'dd-surface', className].filter(Boolean).join(' ')} {...rest} />;
+  return (
+    <section
+      className={['dd-panel', 'dd-surface', className].filter(Boolean).join(' ')}
+      {...rest}
+    />
+  );
 }
 
 interface StatTileProps {

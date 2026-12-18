@@ -8,7 +8,12 @@ import { local, onChange, sync } from './storage';
 import { migrate } from './schema';
 
 export function defaultSettings(): Settings {
-  return { dailies: [...DEFAULT_DAILY_IDS], customGames: [], theme: 'pocket-light', onboarded: false };
+  return {
+    dailies: [...DEFAULT_DAILY_IDS],
+    customGames: [],
+    theme: 'pocket-light',
+    onboarded: false,
+  };
 }
 
 export interface Snapshot {
@@ -28,7 +33,9 @@ export async function readResults(): Promise<Result[]> {
   const raw = await local.get('results');
   if (!Array.isArray(raw)) return [];
   return raw
-    .map((r: unknown) => (r && typeof r === 'object' ? toResult(migrate(r as Parameters<typeof migrate>[0])) : null))
+    .map((r: unknown) =>
+      r && typeof r === 'object' ? toResult(migrate(r as Parameters<typeof migrate>[0])) : null,
+    )
     .filter((r): r is Result => r !== null);
 }
 
@@ -37,7 +44,11 @@ export async function readArcade(): Promise<ArcadeStats> {
 }
 
 export async function readSnapshot(): Promise<Snapshot> {
-  const [settings, results, arcade] = await Promise.all([readSettings(), readResults(), readArcade()]);
+  const [settings, results, arcade] = await Promise.all([
+    readSettings(),
+    readResults(),
+    readArcade(),
+  ]);
   return { settings, results, arcade };
 }
 

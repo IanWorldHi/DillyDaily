@@ -8,8 +8,19 @@ export const HOOK_SOURCE = 'dilly-hook';
 
 // A cheap prefilter so ordinary copies on these sites aren't sent to the extension at all.
 const GAME_WORDS = [
-  'wordle', 'worldle', 'connections', 'strands', 'mini crossword', 'krillion', 'timeguessr',
-  'geoguessr', 'framed', 'costcodle', 'bandle', 'globle', 'tradle',
+  'wordle',
+  'worldle',
+  'connections',
+  'strands',
+  'mini crossword',
+  'krillion',
+  'timeguessr',
+  'geoguessr',
+  'framed',
+  'costcodle',
+  'bandle',
+  'globle',
+  'tradle',
 ];
 
 export function looksLikeShare(text: unknown): text is string {
@@ -54,6 +65,9 @@ export function readHookMessage(data: unknown): HookMessage | null {
   if (source !== HOOK_SOURCE || type !== 'share') return null;
   if (typeof text !== 'string' || !text || text.length > LIMITS.shareText) return null;
   const validPercentile =
-    typeof percentile === 'number' && Number.isFinite(percentile) && percentile >= 0 && percentile <= 100;
+    typeof percentile === 'number' &&
+    Number.isFinite(percentile) &&
+    percentile >= 0 &&
+    percentile <= 100;
   return { text, percentile: validPercentile ? percentile : null };
 }

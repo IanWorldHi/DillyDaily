@@ -3,14 +3,35 @@ import { DEFAULT_DAILY_IDS } from '../lib/catalog';
 import { __setBackend, createMemoryBackend, local, onChange, sync } from './storage';
 import { makeResult } from './schema';
 import {
-  addCustomGame, addDaily, addResult, allGames, clearAll, getArcade, getProfile, getResults,
-  getSettings, isQuotaError, mergeArcade, mergeResults, moveDaily, recordArcadeRun, removeDaily,
-  removeResult, saveSettings,
+  addCustomGame,
+  addDaily,
+  addResult,
+  allGames,
+  clearAll,
+  getArcade,
+  getProfile,
+  getResults,
+  getSettings,
+  isQuotaError,
+  mergeArcade,
+  mergeResults,
+  moveDaily,
+  recordArcadeRun,
+  removeDaily,
+  removeResult,
+  saveSettings,
 } from './repo';
 
 const result = (over = {}) => ({
   ...makeResult(
-    { gameId: 'wordle', puzzleId: '1971', dayKey: '2026-12-17', score: 4, failed: false, display: '4/6' },
+    {
+      gameId: 'wordle',
+      puzzleId: '1971',
+      dayKey: '2026-12-17',
+      score: 4,
+      failed: false,
+      display: '4/6',
+    },
     { playerId: 'p1', source: 'auto' },
   ),
   ...over,
@@ -20,7 +41,12 @@ beforeEach(() => __setBackend(createMemoryBackend()));
 
 describe('settings', () => {
   it('defaults on first read and persists them', async () => {
-    const defaults = { dailies: DEFAULT_DAILY_IDS, customGames: [], theme: 'pocket-light', onboarded: false };
+    const defaults = {
+      dailies: DEFAULT_DAILY_IDS,
+      customGames: [],
+      theme: 'pocket-light',
+      onboarded: false,
+    };
     expect(await getSettings()).toEqual(defaults);
     expect(await sync.get('settings')).toEqual(defaults);
   });
@@ -28,12 +54,20 @@ describe('settings', () => {
   it('fills fields missing from settings stored by older versions', async () => {
     await sync.set('settings', { dailies: ['wordle'], customGames: [] });
     expect(await getSettings()).toEqual({
-      dailies: ['wordle'], customGames: [], theme: 'pocket-light', onboarded: false,
+      dailies: ['wordle'],
+      customGames: [],
+      theme: 'pocket-light',
+      onboarded: false,
     });
   });
 
   it('keeps theme and onboarding when the list changes', async () => {
-    await sync.set('settings', { dailies: ['wordle', 'mini'], customGames: [], theme: 'midnight', onboarded: true });
+    await sync.set('settings', {
+      dailies: ['wordle', 'mini'],
+      customGames: [],
+      theme: 'midnight',
+      onboarded: true,
+    });
     await removeDaily('mini');
     await addCustomGame({ name: 'Mine' });
     expect(await getSettings()).toMatchObject({ theme: 'midnight', onboarded: true });
@@ -159,7 +193,11 @@ describe('hardening', () => {
     await local.set('results', [result(), { id: 'half' }, null]);
     await local.set('arcade', 'lots');
     await local.set('profile', { playerId: '' });
-    expect(await getSettings()).toMatchObject({ dailies: DEFAULT_DAILY_IDS, theme: 'pocket-light', customGames: [] });
+    expect(await getSettings()).toMatchObject({
+      dailies: DEFAULT_DAILY_IDS,
+      theme: 'pocket-light',
+      customGames: [],
+    });
     expect(await getResults()).toHaveLength(1);
     expect(await getArcade()).toEqual({ high: 0, plays: 0 });
     expect((await getProfile()).playerId).not.toBe('');
@@ -172,7 +210,10 @@ describe('hardening', () => {
   });
 
   it('refuses settings bigger than one sync item, with a quota error', async () => {
-    const huge = { ...(await getSettings()), dailies: Array.from({ length: 900 }, (_, i) => `game-${i}`) };
+    const huge = {
+      ...(await getSettings()),
+      dailies: Array.from({ length: 900 }, (_, i) => `game-${i}`),
+    };
     const err = await saveSettings(huge).catch((e: unknown) => e);
     expect(isQuotaError(err)).toBe(true);
     expect(isQuotaError(new Error('MAX_WRITE_OPERATIONS_PER_HOUR quota exceeded'))).toBe(true);
@@ -184,7 +225,13 @@ describe('hardening', () => {
     const added = await mergeResults([
       result({ id: 'b', score: 1 }),
       result({ id: 'c', puzzleId: '1972', dayKey: '2026-12-18' }),
-      result({ id: 'd', gameId: 'mini', puzzleId: '2026-12-18', dayKey: '2026-12-18', source: 'manual' }),
+      result({
+        id: 'd',
+        gameId: 'mini',
+        puzzleId: '2026-12-18',
+        dayKey: '2026-12-18',
+        source: 'manual',
+      }),
       result({ id: 'e', gameId: 'mini', puzzleId: 'p9', dayKey: '2026-12-18' }), // same day as manual d
     ]);
     expect(added).toBe(2);

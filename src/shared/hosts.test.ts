@@ -26,6 +26,8 @@ describe('hosts', () => {
   });
 
   it('collects hosts still needed', () => {
-    expect(hostsNeeded([{ hosts: ['a.com'] }, { hosts: ['a.com', 'b.com'] }])).toEqual(new Set(['a.com', 'b.com']));
+    expect(hostsNeeded([{ hosts: ['a.com'] }, { hosts: ['a.com', 'b.com'] }])).toEqual(
+      new Set(['a.com', 'b.com']),
+    );
   });
 });

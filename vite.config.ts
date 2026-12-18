@@ -57,7 +57,8 @@ function singleFileBuildsPlugin(): Plugin {
       if (!watch) return;
       for (const dir of WATCHED_DIRS) {
         for (const file of readdirSync(fromRoot(dir), { recursive: true, encoding: 'utf8' })) {
-          if (/\.ts$/.test(file) && !/\.test\.ts$/.test(file)) this.addWatchFile(join(fromRoot(dir), file));
+          if (/\.ts$/.test(file) && !/\.test\.ts$/.test(file))
+            this.addWatchFile(join(fromRoot(dir), file));
         }
       }
     },
@@ -74,7 +75,12 @@ function singleFileBuildsPlugin(): Plugin {
             copyPublicDir: false,
             // The worker runs once per wake-up and the scripts are tiny: no need for maps in a release.
             sourcemap: false,
-            lib: { entry: fromRoot(entry), formats: [format], name: 'dilly', fileName: () => fileName },
+            lib: {
+              entry: fromRoot(entry),
+              formats: [format],
+              name: 'dilly',
+              fileName: () => fileName,
+            },
           },
         };
         await build(config);

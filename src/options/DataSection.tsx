@@ -48,14 +48,20 @@ export function DataSection() {
     input.value = ''; // so choosing the same file again still fires
     if (!file) return;
     if (file.size > LIMITS.importBytes) {
-      setStatus({ tone: 'error', text: 'That file is too large to be a DillyDaily export (5 MB max).' });
+      setStatus({
+        tone: 'error',
+        text: 'That file is too large to be a DillyDaily export (5 MB max).',
+      });
       return;
     }
     let parsed: unknown;
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      setStatus({ tone: 'error', text: "That file isn't valid JSON, so it can't be a DillyDaily export." });
+      setStatus({
+        tone: 'error',
+        text: "That file isn't valid JSON, so it can't be a DillyDaily export.",
+      });
       return;
     }
     setBusy(true);
@@ -107,19 +113,33 @@ export function DataSection() {
       <p className={status?.tone === 'error' ? 'dd-error-text' : 'dd-hint'} role="status">
         {status?.text ?? ''}
       </p>
-      {confirming && <DeleteDialog busy={busy} onCancel={() => setConfirming(false)} onConfirm={() => void deleteAll()} />}
+      {confirming && (
+        <DeleteDialog
+          busy={busy}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => void deleteAll()}
+        />
+      )}
     </Panel>
   );
 }
 
-function DeleteDialog({ busy, onCancel, onConfirm }: { busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+function DeleteDialog({
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const [typed, setTyped] = useState('');
   const ready = typed === 'DELETE';
   return (
     <Dialog title="Delete all data?" onClose={onCancel}>
       <p>
-        This removes every result, your dailies, custom games and arcade scores from this browser. It can’t be
-        undone. Export a backup first if you might want them back.
+        This removes every result, your dailies, custom games and arcade scores from this browser.
+        It can’t be undone. Export a backup first if you might want them back.
       </p>
       <form
         className="dd-form"

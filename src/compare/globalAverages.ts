@@ -57,5 +57,10 @@ export async function getComparison({
   const note = game.globalAvg
     ? `Global figure from ${new URL(game.globalAvg.source).hostname}.`
     : `No published global average exists for ${game.name}, so there's nothing honest to compare against yet.`;
-  return { title: `${game.name} vs. ${title.toLowerCase()}`, rows, note, source: game.globalAvg?.source ?? null };
+  return {
+    title: `${game.name} vs. ${title.toLowerCase()}`,
+    rows,
+    note,
+    source: game.globalAvg?.source ?? null,
+  };
 }

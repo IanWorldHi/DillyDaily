@@ -105,14 +105,20 @@ function GameStats({ game, results, today }: { game: Game; results: Result[]; to
         </h2>
         <div className="dd-detail__stats">
           <StatTile label="Played" value={String(s.played)} />
-          <StatTile label="Win %" value={s.winRate == null ? '—' : String(Math.round(s.winRate * 100))} />
+          <StatTile
+            label="Win %"
+            value={s.winRate == null ? '—' : String(Math.round(s.winRate * 100))}
+          />
           <StatTile label="Streak" value={String(currentStreak(days, today))} />
           <StatTile label="Best run" value={String(bestStreak(days))} />
         </div>
         {scored && (
           <div className="dd-detail__stats dd-stats__row2">
             <StatTile label="Best" value={s.bestDisplay ?? '—'} />
-            <StatTile label="Average" value={s.average == null ? '—' : formatScore(game, s.average)} />
+            <StatTile
+              label="Average"
+              value={s.average == null ? '—' : formatScore(game, s.average)}
+            />
           </div>
         )}
       </Panel>
@@ -126,7 +132,9 @@ function GameStats({ game, results, today }: { game: Game; results: Result[]; to
             {s.recent.map((r) => (
               <li key={r.id}>
                 <span className="dd-recent__date">{shortDate(r.dayKey)}</span>
-                <span className="dd-recent__score">{r.failed ? `Failed (${r.display})` : r.display}</span>
+                <span className="dd-recent__score">
+                  {r.failed ? `Failed (${r.display})` : r.display}
+                </span>
                 <SourceIcon source={r.source} />
               </li>
             ))}
@@ -137,7 +145,13 @@ function GameStats({ game, results, today }: { game: Game; results: Result[]; to
   );
 }
 
-function Distribution({ rows, gameName }: { rows: { label: string; count: number }[]; gameName: string }) {
+function Distribution({
+  rows,
+  gameName,
+}: {
+  rows: { label: string; count: number }[];
+  gameName: string;
+}) {
   const headingId = useId();
   const max = Math.max(0, ...rows.map((r) => r.count));
   return (

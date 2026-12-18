@@ -62,7 +62,8 @@ export async function markDone(
   { now = new Date(), score = null }: { now?: Date; score?: number | null } = {},
 ): Promise<Ingested | { ok: false; reason: 'unknown-game' }> {
   const settings = await getSettings();
-  if (!allGames(settings).some((g) => g.id === gameId)) return { ok: false, reason: 'unknown-game' };
+  if (!allGames(settings).some((g) => g.id === gameId))
+    return { ok: false, reason: 'unknown-game' };
 
   const dayKey = localDayKey(now);
   const hasScore = typeof score === 'number' && Number.isFinite(score);

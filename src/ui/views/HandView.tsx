@@ -27,7 +27,10 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
         <h2 id={`${panelId}-welcome`} className="dd-display dd-view-card__title">
           Welcome to DillyDaily
         </h2>
-        <p>Pick the daily games you play and DillyDaily will keep score: streaks, bests and how you compare.</p>
+        <p>
+          Pick the daily games you play and DillyDaily will keep score: streaks, bests and how you
+          compare.
+        </p>
         <Button onClick={openOptions}>Set up</Button>
       </Panel>
     );
@@ -52,13 +55,18 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
     today,
   );
   // Default pick: the first card still to play, else the first card.
-  const selected = cards.find((c) => c.game.id === picked) ?? cards.find((c) => !c.result) ?? cards[0];
+  const selected =
+    cards.find((c) => c.game.id === picked) ?? cards.find((c) => !c.result) ?? cards[0];
   if (!selected) return null; // unreachable: cards is non-empty here
   const tabBase = `${panelId}-hand`;
 
   return (
     <>
-      <div className="dd-chips" aria-label={`Streak ${streak} ${streak === 1 ? 'day' : 'days'}, ${cleared} of ${cards.length} cleared today`} role="group">
+      <div
+        className="dd-chips"
+        aria-label={`Streak ${streak} ${streak === 1 ? 'day' : 'days'}, ${cleared} of ${cards.length} cleared today`}
+        role="group"
+      >
         <div className="dd-chip dd-chip--1">
           <small>STREAK</small>
           <b className="dd-display">{streak}</b>

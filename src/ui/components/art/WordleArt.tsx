@@ -15,19 +15,43 @@ export function WordleArt() {
       <g stroke={INK} strokeWidth={2.6}>
         {ROWS.map((row, r) =>
           row.map((fill, c) => (
-            <rect key={`${r}${c}`} x={12 + c * 26} y={10 + r * 28} width={24} height={24} rx={3} fill={fill} />
+            <rect
+              key={`${r}${c}`}
+              x={12 + c * 26}
+              y={10 + r * 28}
+              width={24}
+              height={24}
+              rx={3}
+              fill={fill}
+            />
           )),
         )}
       </g>
       <g fill="#fff" opacity={0.35}>
         {ROWS.map((row, r) =>
-          row.map((_, c) => <rect key={`${r}${c}`} x={15 + c * 26} y={13 + r * 28} width={18} height={4} rx={2} />),
+          row.map((_, c) => (
+            <rect key={`${r}${c}`} x={15 + c * 26} y={13 + r * 28} width={18} height={4} rx={2} />
+          )),
         )}
       </g>
-      <g fontFamily="'Lilita One'" fontSize={17} fill={CREAM} textAnchor="middle" stroke={INK} strokeWidth={1} paintOrder="stroke">
-        <text x={24} y={85}>D</text>
-        <text x={50} y={85}>I</text>
-        <text x={76} y={85}>L</text>
+      <g
+        fontFamily="'Lilita One'"
+        fontSize={17}
+        fill={CREAM}
+        textAnchor="middle"
+        stroke={INK}
+        strokeWidth={1}
+        paintOrder="stroke"
+      >
+        <text x={24} y={85}>
+          D
+        </text>
+        <text x={50} y={85}>
+          I
+        </text>
+        <text x={76} y={85}>
+          L
+        </text>
       </g>
     </g>
   );

@@ -9,7 +9,8 @@ describe('looksLikeShare', () => {
   });
 
   it('rejects everything else', () => {
-    for (const v of ['hello', '', null, 42, 'wordle'.padEnd(5001, 'x')]) expect(looksLikeShare(v)).toBe(false);
+    for (const v of ['hello', '', null, 42, 'wordle'.padEnd(5001, 'x')])
+      expect(looksLikeShare(v)).toBe(false);
   });
 });
 
@@ -23,7 +24,11 @@ describe('readPercentile', () => {
   });
 
   it('does not read the page elsewhere, and ignores out-of-range values', () => {
-    expect(readPercentile('www.nytimes.com', () => { throw new Error('should not read'); })).toBeNull();
+    expect(
+      readPercentile('www.nytimes.com', () => {
+        throw new Error('should not read');
+      }),
+    ).toBeNull();
     expect(readPercentile('krillion.io', () => 'better than 150%')).toBeNull();
     expect(readPercentile('krillion.io', () => 'no rank')).toBeNull();
   });
@@ -43,12 +48,22 @@ describe('createRepeatFilter', () => {
 describe('readHookMessage', () => {
   const msg = { source: 'dilly-hook', type: 'share', text: 'Wordle 1 971 2/6', percentile: 40 };
   it('accepts a well-formed message and drops extra fields', () => {
-    expect(readHookMessage({ ...msg, url: 'https://evil.example' })).toEqual({ text: msg.text, percentile: 40 });
+    expect(readHookMessage({ ...msg, url: 'https://evil.example' })).toEqual({
+      text: msg.text,
+      percentile: 40,
+    });
   });
 
   it('rejects malformed messages and sanitises the percentile', () => {
-    for (const bad of [null, 'x', { ...msg, source: 'other' }, { ...msg, type: 'x' }, { ...msg, text: '' },
-      { ...msg, text: 'x'.repeat(5001) }, { ...msg, text: 5 }]) {
+    for (const bad of [
+      null,
+      'x',
+      { ...msg, source: 'other' },
+      { ...msg, type: 'x' },
+      { ...msg, text: '' },
+      { ...msg, text: 'x'.repeat(5001) },
+      { ...msg, text: 5 },
+    ]) {
       expect(readHookMessage(bad)).toBeNull();
     }
     expect(readHookMessage({ ...msg, percentile: 101 })?.percentile).toBeNull();

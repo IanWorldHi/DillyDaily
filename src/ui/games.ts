@@ -21,7 +21,8 @@ export function trackedGames(settings: Settings): Game[] {
 export function resultOn(results: Result[], gameId: string, dayKey: DayKey): Result | null {
   let best: Result | null = null;
   for (const r of results) {
-    if (r.gameId === gameId && r.dayKey === dayKey && (!best || r.createdAt > best.createdAt)) best = r;
+    if (r.gameId === gameId && r.dayKey === dayKey && (!best || r.createdAt > best.createdAt))
+      best = r;
   }
   return best;
 }

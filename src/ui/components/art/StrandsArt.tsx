@@ -12,10 +12,32 @@ export function StrandsArt() {
   return (
     <g>
       {[BLUE_PATH, YELLOW_PATH].map((d) => (
-        <path key={d} d={d} stroke={INK} strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <path
+          key={d}
+          d={d}
+          stroke={INK}
+          strokeWidth={13}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
       ))}
-      <path d={BLUE_PATH} stroke="#aedfee" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <path d={YELLOW_PATH} stroke="#f8cd05" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path
+        d={BLUE_PATH}
+        stroke="#aedfee"
+        strokeWidth={8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <path
+        d={YELLOW_PATH}
+        stroke="#f8cd05"
+        strokeWidth={8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
       {DOTS.map(([x, y]) => {
         const key = `${x},${y}`;
         const fill = ON_BLUE.has(key) ? '#aedfee' : ON_YELLOW.has(key) ? '#f8cd05' : '#efe8d6';

@@ -16,8 +16,12 @@ export function ArcadeView({ snapshot }: { snapshot: Snapshot }) {
   // React state: fire the command and report only if the page is still here to show it.
   const onRunEnd = useCallback(
     (score: number) => {
-      void send({ type: 'RECORD_ARCADE_RUN', score: Math.min(LIMITS.arcadeScore, Math.max(0, Math.floor(score))) }).then((reply) => {
-        if (reply.ok && reply.data.isNew) toast(`New best! ${reply.data.arcade.high}`, { tone: 'success' });
+      void send({
+        type: 'RECORD_ARCADE_RUN',
+        score: Math.min(LIMITS.arcadeScore, Math.max(0, Math.floor(score))),
+      }).then((reply) => {
+        if (reply.ok && reply.data.isNew)
+          toast(`New best! ${reply.data.arcade.high}`, { tone: 'success' });
       });
     },
     [toast],
@@ -26,7 +30,9 @@ export function ArcadeView({ snapshot }: { snapshot: Snapshot }) {
   return (
     <div className="dd-arcade">
       <ErrorBoundary>
-        <Suspense fallback={<p className="dd-title-text dd-arcade__loading">Shuffling the deck…</p>}>
+        <Suspense
+          fallback={<p className="dd-title-text dd-arcade__loading">Shuffling the deck…</p>}
+        >
           <Arcade high={snapshot.arcade.high} onRunEnd={onRunEnd} />
         </Suspense>
       </ErrorBoundary>

@@ -15,7 +15,8 @@ export const CATALOG: readonly Game[] = [
     globalAvg: {
       value: 3.97,
       label: 'avg guesses',
-      source: 'https://www.techradar.com/computing/websites-apps/last-month-was-officially-wordles-toughest-month-ever-but-it-could-get-harder-still-heres-why',
+      source:
+        'https://www.techradar.com/computing/websites-apps/last-month-was-officially-wordles-toughest-month-ever-but-it-could-get-harder-still-heres-why',
     },
   },
   {

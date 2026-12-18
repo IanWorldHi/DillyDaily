@@ -13,7 +13,9 @@ const MIDNIGHT_ALARM = 'dilly-midnight';
 
 // `when` rather than periodInMinutes: a DST day is 23 or 25 hours long.
 function scheduleMidnight(): void {
-  void chrome.alarms.create(MIDNIGHT_ALARM, { when: Date.now() + msUntilNextLocalMidnight() + 1000 });
+  void chrome.alarms.create(MIDNIGHT_ALARM, {
+    when: Date.now() + msUntilNextLocalMidnight() + 1000,
+  });
 }
 
 async function init(): Promise<void> {

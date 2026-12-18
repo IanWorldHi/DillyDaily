@@ -47,12 +47,21 @@ describe('service worker', () => {
 
   it('does not answer other extensions', async () => {
     const fake = await boot();
-    expect(await fake.deliver({ type: 'EXPORT_DATA' }, { id: 'other', url: 'chrome-extension://other/x' })).toBeUndefined();
+    expect(
+      await fake.deliver(
+        { type: 'EXPORT_DATA' },
+        { id: 'other', url: 'chrome-extension://other/x' },
+      ),
+    ).toBeUndefined();
   });
 
   it('reschedules and refreshes at midnight', async () => {
     const fake = await boot();
-    fake.alarms.onAlarm.dispatch({ name: 'dilly-midnight', scheduledTime: 0, persistAcrossSessions: false });
+    fake.alarms.onAlarm.dispatch({
+      name: 'dilly-midnight',
+      scheduledTime: 0,
+      persistAcrossSessions: false,
+    });
     await vi.waitFor(() => expect(fake.badge.text).toBe('7'));
     expect(fake.alarms.create).toHaveBeenCalledWith('dilly-midnight', { when: expect.any(Number) });
   });

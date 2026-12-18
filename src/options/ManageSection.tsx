@@ -15,20 +15,26 @@ export function ManageSection({ settings }: { settings: Settings }) {
   const toast = useToast();
   const { pending, run } = useSend();
   const tracked = useMemo(() => trackedGames(settings), [settings]);
-  const untracked = useMemo(() => CATALOG.filter((g) => !settings.dailies.includes(g.id)), [settings]);
+  const untracked = useMemo(
+    () => CATALOG.filter((g) => !settings.dailies.includes(g.id)),
+    [settings],
+  );
   const { access, refresh } = useSiteAccess(tracked);
 
   const enable = async (game: Game) => {
     const granted = await requestOrigins(originsFor(game)); // first: needs the click's user gesture
     refresh();
-    toast(granted ? `Auto-capture is on for ${game.name}.` : `Auto-capture stays off for ${game.name}.`);
+    toast(
+      granted ? `Auto-capture is on for ${game.name}.` : `Auto-capture stays off for ${game.name}.`,
+    );
   };
 
   const add = async (game: Game) => {
     // Ask in the click handler, then add the game whatever the answer: paste still works.
     const granted = await requestOrigins(originsFor(game));
     const data = await run({ type: 'ADD_DAILY', gameId: game.id });
-    if (data) toast(`Added ${game.name}${granted ? '' : ' (auto-capture off)'}.`, { tone: 'success' });
+    if (data)
+      toast(`Added ${game.name}${granted ? '' : ' (auto-capture off)'}.`, { tone: 'success' });
   };
 
   const remove = async (game: Game) => {
@@ -72,7 +78,12 @@ export function ManageSection({ settings }: { settings: Settings }) {
                       </Button>
                     )}
                     {game.url && (
-                      <ExternalButton size="sm" variant="plain" href={game.url} aria-label={`Open ${game.name}`}>
+                      <ExternalButton
+                        size="sm"
+                        variant="plain"
+                        href={game.url}
+                        aria-label={`Open ${game.name}`}
+                      >
                         ↗
                       </ExternalButton>
                     )}
@@ -121,7 +132,12 @@ export function ManageSection({ settings }: { settings: Settings }) {
               <li key={game.id} className="dd-pick">
                 <CardArt game={game} className="dd-pick__art" />
                 <span>{game.name}</span>
-                <Button size="sm" disabled={pending} onClick={() => void add(game)} aria-label={`Add ${game.name}`}>
+                <Button
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => void add(game)}
+                  aria-label={`Add ${game.name}`}
+                >
                   Add
                 </Button>
               </li>

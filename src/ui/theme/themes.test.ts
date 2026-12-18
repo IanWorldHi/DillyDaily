@@ -36,9 +36,28 @@ const FOCUS_PAIRS: [string, string][] = [
 ];
 
 const REQUIRED = [
-  'table', 'card', 'ink', 'title', 'muted', 'chip1', 'on-chip1', 'chip2', 'on-chip2', 'accent',
-  'on-accent', 'back', 'back-line', 'ribbon', 'button', 'button-active', 'on-button', 'stat',
-  'grain', 'vignette', 'on-ribbon', 'focus',
+  'table',
+  'card',
+  'ink',
+  'title',
+  'muted',
+  'chip1',
+  'on-chip1',
+  'chip2',
+  'on-chip2',
+  'accent',
+  'on-accent',
+  'back',
+  'back-line',
+  'ribbon',
+  'button',
+  'button-active',
+  'on-button',
+  'stat',
+  'grain',
+  'vignette',
+  'on-ribbon',
+  'focus',
 ];
 
 describe('theme tokens', () => {

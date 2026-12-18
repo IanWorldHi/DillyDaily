@@ -12,8 +12,20 @@ export function WorldleArt() {
       />
       <path d="M30 30L40 26" stroke="#7d8a96" strokeWidth={3} strokeLinecap="round" />
       <circle cx={74} cy={74} r={16} fill={CREAM} stroke={INK} strokeWidth={3} />
-      <path d="M74 60L78 74L74 72L70 74Z" fill="#d8402f" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
-      <path d="M74 88L78 74L74 76L70 74Z" fill="#fffdf6" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
+      <path
+        d="M74 60L78 74L74 72L70 74Z"
+        fill="#d8402f"
+        stroke={INK}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
+      <path
+        d="M74 88L78 74L74 76L70 74Z"
+        fill="#fffdf6"
+        stroke={INK}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
       <circle cx={74} cy={74} r={2} fill={INK} />
     </g>
   );

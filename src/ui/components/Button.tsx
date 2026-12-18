@@ -10,7 +10,9 @@ interface Common {
 }
 
 const classes = (variant: ButtonVariant, size: 'sm' | 'md', extra?: string) =>
-  ['dd-btn', 'dd-display', `dd-btn--${variant}`, `dd-btn--${size}`, extra].filter(Boolean).join(' ');
+  ['dd-btn', 'dd-display', `dd-btn--${variant}`, `dd-btn--${size}`, extra]
+    .filter(Boolean)
+    .join(' ');
 
 export function Button({
   variant = 'primary',

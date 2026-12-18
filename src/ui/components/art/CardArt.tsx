@@ -32,7 +32,13 @@ const ART: Record<string, ComponentType> = {
 };
 
 /** Decorative illustration for a game (custom games get their initials). */
-export function CardArt({ game, className }: { game: Pick<Game, 'id' | 'name' | 'color'>; className?: string }) {
+export function CardArt({
+  game,
+  className,
+}: {
+  game: Pick<Game, 'id' | 'name' | 'color'>;
+  className?: string;
+}) {
   const Art = ART[game.id];
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false">

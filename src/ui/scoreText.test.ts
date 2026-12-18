@@ -4,8 +4,19 @@ import type { Result } from '../shared/types';
 import { cardNote, cornerScore } from './scoreText';
 
 const base: Result = {
-  id: 'r1', playerId: 'p', gameId: 'wordle', puzzleId: '1642', dayKey: '2026-12-18', score: 3,
-  failed: false, display: '3/6', raw: null, source: 'auto', percentile: null, createdAt: 1, v: 1,
+  id: 'r1',
+  playerId: 'p',
+  gameId: 'wordle',
+  puzzleId: '1642',
+  dayKey: '2026-12-18',
+  score: 3,
+  failed: false,
+  display: '3/6',
+  raw: null,
+  source: 'auto',
+  percentile: null,
+  createdAt: 1,
+  v: 1,
 };
 
 describe('card text', () => {

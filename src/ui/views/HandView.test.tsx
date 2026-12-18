@@ -89,9 +89,15 @@ describe('Hand view', () => {
 
   it('asks custom points games for a score', async () => {
     const game = {
-      id: 'custom-darts-abc123', name: 'Darts', short: 'DART', url: '', hosts: [], color: '#888888',
+      id: 'custom-darts-abc123',
+      name: 'Darts',
+      short: 'DART',
+      url: '',
+      hosts: [],
+      color: '#888888',
       scoring: { kind: 'points' as const, better: 'higher' as const, max: null, failValue: null },
-      globalAvg: null, custom: true as const,
+      globalAvg: null,
+      custom: true as const,
     };
     await seed({ settings: { dailies: [game.id], customGames: [game] } });
     const user = userEvent.setup();
@@ -124,7 +130,11 @@ describe('Hand view', () => {
 
     sendMock.mockResolvedValueOnce({
       ok: true,
-      data: { name: 'Wordle', duplicate: false, result: makeResult({ gameId: 'wordle', display: '4/6' }) },
+      data: {
+        name: 'Wordle',
+        duplicate: false,
+        result: makeResult({ gameId: 'wordle', display: '4/6' }),
+      },
     } as never);
     await user.type(box, 'Wordle 1,642 4/6');
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -132,7 +142,10 @@ describe('Hand view', () => {
     expect(await screen.findByText('Saved Wordle: 4/6')).toBeInTheDocument();
     expect(box).toHaveValue('');
 
-    sendMock.mockResolvedValueOnce({ ok: false, error: { code: 'unrecognized', message: 'x' } } as never);
+    sendMock.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'unrecognized', message: 'x' },
+    } as never);
     await user.type(box, 'hello');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(/doesn't look like a share/)).toBeInTheDocument();
@@ -149,8 +162,21 @@ describe('Hand view', () => {
   });
 
   it('renders every hand size from 1 to 15 cards', async () => {
-    const ids = ['wordle', 'connections', 'strands', 'mini', 'krillion', 'timeguessr', 'geoguessr',
-      'worldle', 'framed', 'costcodle', 'bandle', 'globle', 'tradle'];
+    const ids = [
+      'wordle',
+      'connections',
+      'strands',
+      'mini',
+      'krillion',
+      'timeguessr',
+      'geoguessr',
+      'worldle',
+      'framed',
+      'costcodle',
+      'bandle',
+      'globle',
+      'tradle',
+    ];
     await seed({ settings: { dailies: ids } });
     const hand = await renderHand();
     expect(within(hand).getAllByRole('tab')).toHaveLength(13);

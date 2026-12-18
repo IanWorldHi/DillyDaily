@@ -59,7 +59,9 @@ function VsCard({ game, results, today }: { game: Game; results: Result[]; today
                   <td>{row.theirs}</td>
                   <td>
                     {row.verdict && (
-                      <span className={`dd-verdict dd-verdict--${row.verdict}`}>{VERDICT_TEXT[row.verdict]}</span>
+                      <span className={`dd-verdict dd-verdict--${row.verdict}`}>
+                        {VERDICT_TEXT[row.verdict]}
+                      </span>
                     )}
                   </td>
                 </tr>

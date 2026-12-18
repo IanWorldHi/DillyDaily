@@ -7,13 +7,34 @@ import { ingestShare, markDone, undoToday } from './ingest';
 vi.mock('../lib/parsers/index', () => ({
   parseShare: (text: string) => {
     if (text.startsWith('Wordle 1,971')) {
-      return { gameId: 'wordle', puzzleId: '1971', dayKey: '2026-12-15', score: 4, failed: false, display: '4/6' };
+      return {
+        gameId: 'wordle',
+        puzzleId: '1971',
+        dayKey: '2026-12-15',
+        score: 4,
+        failed: false,
+        display: '4/6',
+      };
     }
     if (text.startsWith('Bandle')) {
-      return { gameId: 'bandle', puzzleId: '1210', dayKey: null, score: 5, failed: false, display: '5/6' };
+      return {
+        gameId: 'bandle',
+        puzzleId: '1210',
+        dayKey: null,
+        score: 5,
+        failed: false,
+        display: '5/6',
+      };
     }
     if (text.startsWith('Ghost')) {
-      return { gameId: 'ghost', puzzleId: '1', dayKey: null, score: 1, failed: false, display: '1' };
+      return {
+        gameId: 'ghost',
+        puzzleId: '1',
+        dayKey: null,
+        score: 1,
+        failed: false,
+        display: '1',
+      };
     }
     return null;
   },
@@ -30,8 +51,14 @@ describe('ingestShare', () => {
     expect(res).toMatchObject({ ok: true, duplicate: false });
     assert(res.ok);
     expect(res.result).toMatchObject({
-      gameId: 'wordle', puzzleId: '1971', dayKey: '2026-12-15', score: 4, display: '4/6',
-      raw: WORDLE, source: 'paste', percentile: null,
+      gameId: 'wordle',
+      puzzleId: '1971',
+      dayKey: '2026-12-15',
+      score: 4,
+      display: '4/6',
+      raw: WORDLE,
+      source: 'paste',
+      percentile: null,
     });
     expect(await getResults()).toHaveLength(1);
   });
@@ -58,10 +85,17 @@ describe('ingestShare', () => {
   });
 
   it('checks the page host belongs to the game', async () => {
-    const ok = await ingestShare(WORDLE, { source: 'auto', url: 'https://www.nytimes.com/games/wordle/index.html', now });
+    const ok = await ingestShare(WORDLE, {
+      source: 'auto',
+      url: 'https://www.nytimes.com/games/wordle/index.html',
+      now,
+    });
     expect(ok.ok).toBe(true);
     for (const url of ['https://evil.example/wordle', 'http://www.nytimes.com', 'not a url']) {
-      expect(await ingestShare(WORDLE, { source: 'auto', url, now })).toEqual({ ok: false, reason: 'host-mismatch' });
+      expect(await ingestShare(WORDLE, { source: 'auto', url, now })).toEqual({
+        ok: false,
+        reason: 'host-mismatch',
+      });
     }
   });
 
@@ -85,8 +119,13 @@ describe('markDone / undoToday', () => {
     const res = await markDone('mini', { now });
     assert(res.ok);
     expect(res.result).toMatchObject({
-      gameId: 'mini', puzzleId: '2026-12-17', dayKey: '2026-12-17', score: null, failed: false,
-      display: '✓', source: 'manual',
+      gameId: 'mini',
+      puzzleId: '2026-12-17',
+      dayKey: '2026-12-17',
+      score: null,
+      failed: false,
+      display: '✓',
+      source: 'manual',
     });
     expect(await markDone('mini', { now })).toMatchObject({ ok: true, duplicate: true });
 
