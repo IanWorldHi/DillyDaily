@@ -1,0 +1,31 @@
+.dd-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dd-dialog-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.dd-dialog {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--dd-card);
+  border: 3px solid var(--dd-ink);
+  border-radius: 14px;
+  box-shadow: 0 6px 0 var(--dd-ink);
+  padding: 14px 16px 16px;
+}
+
+.dd-dialog__title {
+  margin: 0 0 8px;
+  font-size: 22px;
+}

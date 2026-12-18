@@ -1,0 +1,41 @@
+import { lazy, Suspense, useCallback } from 'react';
+import type { Snapshot } from '../../data/read';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { useToast } from '../components/Toast';
+import { LIMITS } from '../../shared/messages';
+import { send } from '../api';
+import './views.css';
+
+// Loaded on first visit so the game code doesn't slow down opening the popup.
+const Arcade = lazy(() => import('../../arcade/Arcade'));
+
+export function ArcadeView({ snapshot }: { snapshot: Snapshot }) {
+  const toast = useToast();
+
+  // The game calls this once per run, even when the popup closes mid-run, so it must not wait on
+  // React state: fire the command and report only if the page is still here to show it.
+  const onRunEnd = useCallback(
+    (score: number) => {
+      void send({
+        type: 'RECORD_ARCADE_RUN',
+        score: Math.min(LIMITS.arcadeScore, Math.max(0, Math.floor(score))),
+      }).then((reply) => {
+        if (reply.ok && reply.data.isNew)
+          toast(`New best! ${reply.data.arcade.high}`, { tone: 'success' });
+      });
+    },
+    [toast],
+  );
+
+  return (
+    <div className="dd-arcade">
+      <ErrorBoundary>
+        <Suspense
+          fallback={<p className="dd-title-text dd-arcade__loading">Shuffling the deck…</p>}
+        >
+          <Arcade high={snapshot.arcade.high} onRunEnd={onRunEnd} />
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}

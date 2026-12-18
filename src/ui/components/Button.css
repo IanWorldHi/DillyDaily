@@ -1,0 +1,67 @@
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 3px solid var(--dd-ink);
+  border-radius: 11px;
+  box-shadow: 0 4px 0 var(--dd-ink);
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease;
+}
+
+.dd-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--dd-ink);
+}
+
+.dd-btn:disabled,
+.dd-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: 0 2px 0 var(--dd-ink);
+}
+
+.dd-btn--md {
+  font-size: 17px;
+  padding: 7px 12px;
+  min-height: 40px;
+}
+
+.dd-btn--sm {
+  font-size: 14px;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-width: 2.5px;
+  box-shadow: 0 3px 0 var(--dd-ink);
+}
+
+.dd-btn--primary {
+  background: var(--dd-button);
+  color: var(--dd-on-button);
+}
+
+.dd-btn--active {
+  background: var(--dd-button-active);
+  color: var(--dd-on-button);
+}
+
+.dd-btn--accent {
+  background: var(--dd-accent);
+  color: var(--dd-on-accent);
+}
+
+.dd-btn--plain {
+  background: var(--dd-card);
+  color: var(--dd-ink);
+}
+
+.dd-btn--danger {
+  background: var(--dd-chip2);
+  color: var(--dd-on-chip2);
+}

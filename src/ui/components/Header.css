@@ -1,0 +1,27 @@
+.dd-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px 4px;
+}
+
+.dd-header__word {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.1;
+}
+
+.dd-pill {
+  margin-left: auto;
+  background: var(--dd-card);
+  color: var(--dd-ink);
+  border: 3px solid var(--dd-ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 3px 0 var(--dd-ink);
+  white-space: nowrap;
+}

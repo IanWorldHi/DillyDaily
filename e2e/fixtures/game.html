@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  Stand-in for a real game page, served by context.route() at the game's real URL so the
+  extension's content scripts are injected exactly as on the live site. Placeholders:
+  __TITLE__, __METHOD__ (clipboard | execCommand | copy-event), __EXTRA__ (page text),
+  __SHARE_JSON__ (the share text, JSON-encoded with < escaped).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>__TITLE__ (e2e fixture)</title>
+  </head>
+  <body data-method="__METHOD__">
+    <main>
+      <h1>__TITLE__</h1>
+      <p>__EXTRA__</p>
+      <button type="button" id="share">Share</button>
+      <p id="status" role="status"></p>
+    </main>
+    <script id="share-text" type="application/json">
+      __SHARE_JSON__
+    </script>
+    <script>
+      const text = JSON.parse(document.getElementById('share-text').textContent);
+      const status = document.getElementById('status');
+      const copied = (ok) => (status.textContent = ok ? 'Copied!' : 'Copy failed');
+
+      // The three ways real games put their result on the clipboard.
+      const methods = {
+        // Most modern games (Wordle, Worldle, Krillion...).
+        clipboard: () =>
+          navigator.clipboard.writeText(text).then(
+            () => copied(true),
+            () => copied(false),
+          ),
+        // Older games (Tradle): select a hidden textarea and execCommand('copy').
+        execCommand: () => {
+          const area = document.createElement('textarea');
+          area.value = text;
+          document.body.append(area);
+          area.focus();
+          area.select();
+          copied(document.execCommand('copy'));
+          area.remove();
+        },
+        // Pages that rewrite the clipboard from a copy handler with setData.
+        'copy-event': () => {
+          const onCopy = (event) => {
+            event.clipboardData.setData('text/plain', text);
+            event.preventDefault();
+          };
+          document.addEventListener('copy', onCopy, { once: true });
+          copied(document.execCommand('copy'));
+        },
+      };
+
+      document.getElementById('share').addEventListener('click', () => {
+        methods[document.body.dataset.method]();
+      });
+    </script>
+  </body>
+</html>

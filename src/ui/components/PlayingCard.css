@@ -1,0 +1,130 @@
+.dd-card {
+  position: relative;
+  width: 112px;
+  height: 156px;
+  border-radius: 12px;
+  border: 3px solid var(--dd-ink);
+  background: var(--dd-card);
+  color: var(--dd-ink);
+  box-shadow: 0 5px 0 var(--dd-ink);
+  overflow: hidden;
+  text-align: left;
+}
+
+.dd-card__idx {
+  position: absolute;
+  left: 7px;
+  top: 5px;
+  right: 7px;
+  line-height: 1;
+  font-size: 20px;
+}
+
+.dd-card__idx small {
+  display: block;
+  margin-top: 2px;
+  font-family: Rubik, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-card__idx--flip {
+  left: auto;
+  top: auto;
+  right: 7px;
+  bottom: 5px;
+  transform: rotate(180deg);
+}
+
+.dd-card__art {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 36px;
+  height: 72px;
+  width: calc(100% - 28px);
+}
+
+.dd-card__note {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 26px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-card--back {
+  background-color: var(--dd-back);
+  background-image:
+    repeating-linear-gradient(45deg, var(--dd-back-line) 0 3px, transparent 3px 14px),
+    repeating-linear-gradient(-45deg, var(--dd-back-line) 0 3px, transparent 3px 14px);
+}
+
+.dd-card__corner {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  background: var(--dd-card);
+  color: var(--dd-ink);
+  border: 2px solid var(--dd-ink);
+  border-radius: 5px;
+  padding: 0 3px;
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  line-height: 1.5;
+}
+
+.dd-card__emblem {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  border-radius: 50%;
+  background: var(--dd-card);
+  color: var(--dd-ink);
+  border: 3px solid var(--dd-ink);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+
+.dd-card__ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  background: var(--dd-ribbon);
+  color: var(--dd-on-ribbon);
+  border-top: 3px solid var(--dd-ink);
+  border-bottom: 3px solid var(--dd-ink);
+  text-align: center;
+  font-size: 12px;
+  padding: 2px 4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-card--flip {
+  animation: dd-card-flip 0.4s ease-out;
+}
+
+@keyframes dd-card-flip {
+  from {
+    transform: perspective(400px) rotateY(90deg);
+  }
+}

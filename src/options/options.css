@@ -1,0 +1,252 @@
+.dd-options {
+  position: relative;
+  min-height: 100vh;
+}
+
+.dd-options .dd-felt {
+  position: fixed;
+}
+
+.dd-options__col {
+  position: relative;
+  z-index: 1;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 96px;
+}
+
+.dd-options__main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.dd-opt-section p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.dd-opt-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.dd-opt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.dd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 480px;
+}
+
+.dd-radios {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dd-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.dd-radio input,
+.dd-pick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--dd-button);
+}
+
+/* Catalog grid (onboarding checkboxes and "add a daily"). */
+.dd-catalog {
+  border: 0;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.dd-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--dd-stat);
+  border: 2.5px solid var(--dd-ink);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+
+.dd-pick--on {
+  background: var(--dd-card);
+  box-shadow: 0 4px 0 var(--dd-ink);
+}
+
+.dd-pick label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.dd-catalog--add .dd-pick > span {
+  flex: 1;
+  font-weight: 700;
+}
+
+.dd-pick__art {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.dd-manage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dd-manage__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--dd-muted);
+}
+
+.dd-manage__row:last-child {
+  border-bottom: 0;
+}
+
+.dd-manage__art {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.dd-manage__info {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-manage__name {
+  font-weight: 700;
+}
+
+.dd-manage__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Theme previews: each box carries its own data-theme. */
+.dd-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.dd-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.dd-theme__preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 120px;
+  padding: 8px;
+  background: var(--dd-table);
+  border: 3px solid var(--dd-ink);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--dd-ink);
+}
+
+.dd-theme {
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.dd-theme:has(input:checked) {
+  outline: 3px solid var(--dd-ink);
+  outline-offset: 2px;
+}
+
+.dd-theme:has(input:focus-visible) {
+  outline: 3px dashed var(--dd-focus);
+  outline-offset: 4px;
+}
+
+.dd-theme__chips {
+  display: flex;
+  gap: 4px;
+}
+
+.dd-theme__chips i {
+  flex: 1;
+  height: 14px;
+  border: 2px solid var(--dd-ink);
+  border-radius: 5px;
+}
+
+.dd-theme__cards {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex: 1;
+}
+
+.dd-theme__card {
+  width: 30px;
+  height: 42px;
+  background: var(--dd-card);
+  border: 2px solid var(--dd-ink);
+  border-radius: 5px;
+  transform: rotate(-6deg);
+}
+
+.dd-theme__card--back {
+  background: var(--dd-back);
+  transform: rotate(6deg);
+}
+
+.dd-theme__btn {
+  align-self: stretch;
+  text-align: center;
+  background: var(--dd-button-active);
+  color: var(--dd-on-button);
+  border: 2px solid var(--dd-ink);
+  border-radius: 6px;
+  font-family: 'Lilita One', Rubik, sans-serif;
+  font-size: 12px;
+}
+
+.dd-theme__name {
+  color: var(--dd-ink);
+}

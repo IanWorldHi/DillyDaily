@@ -1,0 +1,115 @@
+/*
+ * The four themes from docs/design/DESIGN.md as CSS custom properties.
+ * The --dd-* names are a contract: the arcade canvas reads them with getComputedStyle.
+ * themes.test.ts parses this file and checks every text pair for WCAG contrast.
+ * Shades marked "adjusted" were darkened within their hue to reach 4.5:1 (see DESIGN.md).
+ */
+
+:root,
+[data-theme='pocket-light'] {
+  --dd-table: #f4ecd2;
+  --dd-card: #fffaf0;
+  --dd-ink: #1d1b16;
+  --dd-title: #1d1b16;
+  --dd-title-shadow: none;
+  --dd-muted: #5a5242;
+  --dd-chip1: #3d6620;
+  --dd-on-chip1: #f4ecd2;
+  --dd-chip2: #b53d27; /* adjusted from #c8462f */
+  --dd-on-chip2: #fff7e0;
+  --dd-accent: #e3c45a;
+  --dd-on-accent: #1d1b16;
+  --dd-back: #3d6620;
+  --dd-back-line: #2f4f16;
+  --dd-ribbon: #b53d27; /* adjusted from #c8462f */
+  --dd-on-ribbon: #fffaf0;
+  --dd-button: #3d6620;
+  --dd-button-active: #b53d27; /* adjusted from #c8462f */
+  --dd-on-button: #f4ecd2;
+  --dd-stat: #efe5c8;
+  --dd-focus: #1d1b16;
+  --dd-focus-card: #1d1b16;
+  --dd-grain: 0.1;
+  --dd-vignette: 0.12;
+}
+
+[data-theme='pocket-dark'] {
+  --dd-table: #15122a;
+  --dd-card: #fff7f8;
+  --dd-ink: #07060f;
+  --dd-title: #fff7f8;
+  --dd-title-shadow: 0 3px 0 #07060f;
+  --dd-muted: #5c5670;
+  --dd-chip1: #33e1ff;
+  --dd-on-chip1: #07060f;
+  --dd-chip2: #ff3d9a;
+  --dd-on-chip2: #07060f;
+  --dd-accent: #ffd23f;
+  --dd-on-accent: #07060f;
+  --dd-back: #2a2547;
+  --dd-back-line: #ff3d9a;
+  --dd-ribbon: #ff3d9a;
+  --dd-on-ribbon: #07060f;
+  --dd-button: #2a2547;
+  --dd-button-active: #c81d76; /* adjusted from #ff3d9a */
+  --dd-on-button: #fff7f8;
+  --dd-stat: #ece6f5;
+  --dd-focus: #33e1ff;
+  --dd-focus-card: #c81d76;
+  --dd-grain: 0.25;
+  --dd-vignette: 0.45;
+}
+
+[data-theme='ink-paper'] {
+  --dd-table: #141414;
+  --dd-card: #fafafa;
+  --dd-ink: #000000;
+  --dd-title: #fafafa;
+  --dd-title-shadow: 0 3px 0 #000000;
+  --dd-muted: #555555;
+  --dd-chip1: #fafafa;
+  --dd-on-chip1: #000000;
+  --dd-chip2: #cf2e24; /* adjusted from #e63a2e */
+  --dd-on-chip2: #fafafa;
+  --dd-accent: #cf2e24; /* adjusted from #e63a2e */
+  --dd-on-accent: #fafafa;
+  --dd-back: #e63a2e;
+  --dd-back-line: #b52a20;
+  --dd-ribbon: #141414;
+  --dd-on-ribbon: #fafafa;
+  --dd-button: #2a2a2a;
+  --dd-button-active: #cf2e24; /* adjusted from #e63a2e */
+  --dd-on-button: #fafafa;
+  --dd-stat: #ececec;
+  --dd-focus: #fafafa;
+  --dd-focus-card: #cf2e24;
+  --dd-grain: 0.28;
+  --dd-vignette: 0.4;
+}
+
+[data-theme='midnight'] {
+  --dd-table: #1f3340;
+  --dd-card: #f2efe6;
+  --dd-ink: #101820;
+  --dd-title: #f2efe6;
+  --dd-title-shadow: 0 3px 0 #101820;
+  --dd-muted: #4f5a61;
+  --dd-chip1: #1f6db0; /* adjusted from #2b8ad9 */
+  --dd-on-chip1: #f2efe6;
+  --dd-chip2: #c23628; /* adjusted from #ec4b3c */
+  --dd-on-chip2: #f2efe6;
+  --dd-accent: #f4a62a;
+  --dd-on-accent: #101820;
+  --dd-back: #ec4b3c;
+  --dd-back-line: #b8352a;
+  --dd-ribbon: #101820;
+  --dd-on-ribbon: #f2efe6;
+  --dd-button: #1f6db0; /* adjusted from #2b8ad9 */
+  --dd-button-active: #c23628; /* adjusted from #ec4b3c */
+  --dd-on-button: #f2efe6;
+  --dd-stat: #e4dfd2;
+  --dd-focus: #f4a62a;
+  --dd-focus-card: #1f6db0;
+  --dd-grain: 0.25;
+  --dd-vignette: 0.45;
+}

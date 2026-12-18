@@ -1,0 +1,9 @@
+dist
+release
+node_modules
+package-lock.json
+coverage
+playwright-report
+test-results
+dist-e2e
+blob-report

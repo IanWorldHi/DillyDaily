@@ -1,0 +1,112 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--dd-table);
+  color: var(--dd-title);
+  font-family: Rubik, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.dd-display {
+  font-family: 'Lilita One', Rubik, system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+}
+
+.dd-title-text {
+  color: var(--dd-title);
+  text-shadow: var(--dd-title-shadow);
+}
+
+/* Focus rings: --dd-focus on the table, --dd-focus-card inside cards and panels. */
+:focus-visible {
+  outline: 3px solid var(--dd-focus);
+  outline-offset: 2px;
+}
+
+.dd-surface {
+  --dd-focus: var(--dd-focus-card);
+  color: var(--dd-ink);
+}
+
+.dd-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dd-field label,
+.dd-label {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+}
+
+.dd-input {
+  width: 100%;
+  border: 2.5px solid var(--dd-ink);
+  border-radius: 9px;
+  background: var(--dd-card);
+  color: var(--dd-ink);
+  padding: 6px 8px;
+}
+
+.dd-input[aria-invalid='true'] {
+  border-color: var(--dd-chip2);
+  border-width: 3px;
+}
+
+.dd-hint {
+  font-size: 12px;
+  color: var(--dd-muted);
+}
+
+.dd-error-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dd-ink);
+  border-left: 4px solid var(--dd-chip2);
+  padding-left: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

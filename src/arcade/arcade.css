@@ -1,0 +1,48 @@
+.dd-arcade {
+  width: 336px;
+  font-family: Rubik, system-ui, sans-serif;
+}
+
+.dd-arcade__stage {
+  box-sizing: border-box;
+  width: 336px;
+  height: 276px;
+  border: 3px solid var(--dd-ink, #1d1b16);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--dd-ink, #1d1b16);
+  overflow: hidden;
+  background: var(--dd-card, #fffaf0);
+  cursor: pointer;
+  /* Taps are jumps: no scrolling, zooming or double-tap delay over the game. */
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.dd-arcade__stage:focus-visible {
+  outline: 3px solid var(--dd-focus, var(--dd-title, #1d1b16));
+  outline-offset: 2px;
+}
+
+.dd-arcade__canvas {
+  display: block;
+  width: 330px;
+  height: 270px;
+}
+
+.dd-arcade__help {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--dd-title, #1d1b16);
+}
+
+.dd-arcade__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
