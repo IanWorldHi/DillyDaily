@@ -1,0 +1,159 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DillyDaily — palettes</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2a2a2e;color:#eee;font-family:Rubik,system-ui}
+h1{text-align:center;font-family:'Lilita One';font-weight:400;font-size:32px;margin:24px 0 4px}
+p.sub{text-align:center;color:#bbb;margin:0 auto 24px;max-width:760px}
+main{display:grid;grid-template-columns:repeat(2,360px);gap:36px 44px;justify-content:center;padding-bottom:40px}
+h2{font-size:16px;margin:0 0 2px}h2+p{margin:0 0 10px;color:#aaa;font-size:12.5px;line-height:1.4;min-height:34px}
+.pop{width:360px;height:560px;position:relative;overflow:hidden;background:var(--table);display:flex;flex-direction:column;font-family:Rubik;color:var(--ink)}
+.felt{position:absolute;inset:0;pointer-events:none}
+.lil{font-family:'Lilita One';font-weight:400}
+.top{position:relative;display:flex;align-items:center;gap:9px;padding:12px 12px 4px}
+.mark{width:26px;height:32px;position:relative}.mark i{position:absolute;width:20px;height:28px;border:2.5px solid var(--ink);border-radius:5px}
+.mark i:first-child{left:0;top:3px;background:var(--c2);transform:rotate(-10deg)}.mark i:last-child{left:7px;top:0;background:var(--card);transform:rotate(8deg)}
+.pill{margin-left:auto;background:var(--pill);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:3px 10px;font-weight:700;font-size:12px;box-shadow:0 3px 0 var(--ink)}
+.chips{position:relative;display:flex;align-items:center;gap:6px;padding:8px 12px}
+.blk{flex:1;border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);padding:4px 10px;display:flex;align-items:baseline;justify-content:space-between}
+.blk small{font-weight:700;font-size:10px;letter-spacing:1px}
+.blk b{font-family:'Lilita One';font-weight:400;font-size:28px}
+.x{font-family:'Lilita One';font-size:26px;color:var(--title);text-shadow:var(--titleShadow)}
+.hand{position:relative;height:214px;margin-top:10px}
+.card{position:absolute;bottom:6px;width:112px;height:156px;box-sizing:border-box;border-radius:12px;border:3px solid var(--ink);background:var(--card);box-shadow:0 5px 0 var(--ink);overflow:hidden}
+.card.back{background:var(--back);background-image:repeating-linear-gradient(45deg,var(--backLine) 0 3px,transparent 3px 14px),repeating-linear-gradient(-45deg,var(--backLine) 0 3px,transparent 3px 14px)}
+.card.back .em{position:absolute;left:50%;top:44%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--card);border:3px solid var(--ink);display:grid;place-items:center;font-family:'Lilita One';font-size:20px}
+.card.back .rib{position:absolute;left:0;right:0;bottom:16px;background:var(--rib);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);text-align:center;font-family:'Lilita One';font-size:12px;color:#fff;padding:2px 0}
+.card .idx{position:absolute;left:7px;top:5px;font-family:'Lilita One';font-size:20px;line-height:1}
+.card .idx small{display:block;font-family:Rubik;font-weight:700;font-size:9px;letter-spacing:.5px;margin-top:2px}
+.card .idx2{position:absolute;right:7px;bottom:5px;transform:rotate(180deg)}
+.card .art{position:absolute;left:12px;right:12px;top:34px;height:78px}
+.card .nm{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-weight:700;font-size:12px}
+.panel{position:relative;margin:14px 12px 0;background:var(--card);border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);padding:10px 12px}
+.row{display:flex;gap:6px}
+.stat{flex:1;background:var(--stat);border:2px solid var(--ink);border-radius:9px;padding:4px 6px;text-align:center}
+.stat b{display:block;font-family:'Lilita One';font-weight:400;font-size:20px;line-height:1.1}
+.stat small{font-size:9px;font-weight:700;letter-spacing:.6px;color:var(--muted)}
+.tag{display:inline-block;background:var(--c1);color:var(--c1i);border:2px solid var(--ink);border-radius:6px;padding:1px 6px;font-weight:700;font-size:11px;transform:rotate(-4deg)}
+.dock{position:relative;margin-top:auto;display:flex;gap:6px;padding:8px 10px 12px}
+.btn{flex:1;border:3px solid var(--ink);border-radius:11px;box-shadow:0 4px 0 var(--ink);font-family:'Lilita One';font-size:13px;color:var(--btnI);background:var(--btn);padding:7px 0;min-height:40px}
+.btn.on{background:var(--btnOn)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/></filter><radialGradient id="vig" cx="50%" cy="42%" r="70%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient><symbol id="tiles" viewBox="0 0 100 100">
+      <g transform="rotate(-6 50 50)" stroke="#1c1a16" stroke-width="2.6">
+        <rect x="12" y="10" width="24" height="24" rx="3" fill="#8f8a7a"/><rect x="38" y="10" width="24" height="24" rx="3" fill="#f0b429"/><rect x="64" y="10" width="24" height="24" rx="3" fill="#8f8a7a"/>
+        <rect x="12" y="38" width="24" height="24" rx="3" fill="#5f9a3a"/><rect x="38" y="38" width="24" height="24" rx="3" fill="#f0b429"/><rect x="64" y="38" width="24" height="24" rx="3" fill="#8f8a7a"/>
+        <rect x="12" y="66" width="24" height="24" rx="3" fill="#5f9a3a"/><rect x="38" y="66" width="24" height="24" rx="3" fill="#5f9a3a"/><rect x="64" y="66" width="24" height="24" rx="3" fill="#5f9a3a"/>
+      </g>
+      <g transform="rotate(-6 50 50)" fill="#fff" opacity=".35"><rect x="15" y="13" width="18" height="4" rx="2"/><rect x="41" y="13" width="18" height="4" rx="2"/><rect x="67" y="13" width="18" height="4" rx="2"/><rect x="15" y="41" width="18" height="4" rx="2"/><rect x="41" y="41" width="18" height="4" rx="2"/><rect x="67" y="41" width="18" height="4" rx="2"/><rect x="15" y="69" width="18" height="4" rx="2"/><rect x="41" y="69" width="18" height="4" rx="2"/><rect x="67" y="69" width="18" height="4" rx="2"/></g>
+      <g transform="rotate(-6 50 50)" font-family="Lilita One" font-size="17" fill="#f7efdc" text-anchor="middle" stroke="#1c1a16" stroke-width="1" paint-order="stroke"><text x="24" y="85">D</text><text x="50" y="85">I</text><text x="76" y="85">L</text></g>
+    </symbol><symbol id="krill" viewBox="0 0 100 100">
+      <path d="M72 30C52 16 22 24 20 48C18 70 38 82 60 76" stroke="#1c1a16" stroke-width="22" stroke-linecap="round" fill="none"/>
+      <path d="M72 30C52 16 22 24 20 48C18 70 38 82 60 76" stroke="#e8775a" stroke-width="16" stroke-linecap="round" fill="none"/>
+      <path d="M68 27C52 19 30 24 26 44" stroke="#f4a185" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <g stroke="#1c1a16" stroke-width="2.4" stroke-linecap="round"><path d="M50 19l2 15"/><path d="M36 24l6 12"/><path d="M25 35l10 8"/><path d="M20 50l12 0"/><path d="M24 64l11-6"/><path d="M36 74l7-10"/><path d="M50 78l2-11"/></g>
+      <g stroke="#1c1a16" stroke-width="2.2" stroke-linecap="round"><path d="M40 63l4 12"/><path d="M47 60l3 13"/><path d="M33 58l2 13"/></g>
+      <path d="M60 76l14-6l-4 10l10 4l-18 2Z" fill="#e8775a" stroke="#1c1a16" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="74" cy="30" r="11" fill="#e8775a" stroke="#1c1a16" stroke-width="3"/>
+      <circle cx="77" cy="28" r="3.6" fill="#1c1a16"/><circle cx="78" cy="26.8" r="1.1" fill="#fff"/>
+      <path d="M80 22C88 10 92 8 98 6M78 20C82 6 86 3 92 1" stroke="#1c1a16" stroke-width="2" stroke-linecap="round" fill="none"/>
+    </symbol><symbol id="hourglass" viewBox="0 0 100 100">
+      <rect x="26" y="20" width="6" height="60" fill="#b5733a" stroke="#1c1a16" stroke-width="2.4"/><rect x="68" y="20" width="6" height="60" fill="#b5733a" stroke="#1c1a16" stroke-width="2.4"/>
+      <path d="M36 22C36 40 47 45 50 50C53 45 64 40 64 22Z" fill="#dbeef2" stroke="#1c1a16" stroke-width="2.6"/>
+      <path d="M36 78C36 60 47 55 50 50C53 55 64 60 64 78Z" fill="#dbeef2" stroke="#1c1a16" stroke-width="2.6"/>
+      <path d="M40 30C42 40 48 44 50 48C52 44 58 40 60 30Z" fill="#f0b429"/>
+      <path d="M38 78C42 66 58 66 62 78Z" fill="#f0b429" stroke="#1c1a16" stroke-width="1.6"/>
+      <path d="M50 48V68" stroke="#f0b429" stroke-width="2.4"/>
+      <path d="M40 26C40 32 42 36 44 38" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <rect x="18" y="10" width="64" height="12" rx="4" fill="#d08a4a" stroke="#1c1a16" stroke-width="2.8"/><rect x="18" y="78" width="64" height="12" rx="4" fill="#d08a4a" stroke="#1c1a16" stroke-width="2.8"/>
+      <path d="M24 14h50M24 82h50" stroke="#f0b88a" stroke-width="2" stroke-linecap="round"/>
+    </symbol><symbol id="globe" viewBox="0 0 100 100">
+      <circle cx="44" cy="56" r="30" fill="#4f8fd6" stroke="#1c1a16" stroke-width="3"/>
+      <path d="M26 44C33 34 45 36 47 45C49 53 39 55 35 62C29 64 23 54 26 44Z" fill="#6fb04a" stroke="#1c1a16" stroke-width="2.2"/>
+      <path d="M54 64C60 58 70 61 68 70C64 77 55 76 54 64Z" fill="#6fb04a" stroke="#1c1a16" stroke-width="2.2"/>
+      <path d="M44 26C32 40 32 72 44 86M44 26C56 40 56 72 44 86M15 56H73" stroke="#1c1a16" stroke-opacity=".3" stroke-width="1.6" fill="none"/>
+      <path d="M24 40C28 32 36 28 42 28" stroke="#cfe3fa" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M72 10C82 10 88 18 86 26C84 34 74 42 72 50C70 42 60 34 58 26C56 18 62 10 72 10Z" fill="#d8402f" stroke="#1c1a16" stroke-width="3"/>
+      <circle cx="72" cy="24" r="5" fill="#f7efdc" stroke="#1c1a16" stroke-width="2"/>
+    </symbol></defs></svg>
+<h1>The daily hand — pick the colors</h1><p class="sub">Same layout in all four, with no mascot. The game art keeps its own colors; everything around it changes.</p>
+<main><section><h2>A · Pocket light</h2><p>The cream, ink and dill of the Dilly Pocket light mockup you liked, with tomato red. A light table and lots of contrast.</p><div class="pop" style="--table:#f4ecd2;--grain:.10;--vig:.12;--card:#fffaf0;--ink:#1d1b16;--title:#1d1b16;--titleShadow:none;--muted:#5a5242;--c1:#3d6620;--c1i:#f4ecd2;--c2:#c8462f;--c2i:#fff7e0;--acc:#e3c45a;--acci:#1d1b16;--back:#3d6620;--backLine:#2f4f16;--rib:#c8462f;--btn:#3d6620;--btnOn:#c8462f;--btnI:#f4ecd2;--pill:#fffaf0;--stat:#efe5c8">
+  <svg class="felt" width="360" height="560" aria-hidden="true"><rect width="360" height="560" filter="url(#grain)" opacity=".10"/><rect width="360" height="560" fill="url(#vig)" opacity=".12"/></svg>
+  <div class="top"><div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <div class="lil" style="font-size:27px;color:var(--title);text-shadow:var(--titleShadow)">DillyDaily</div><span class="pill">Thu · Dec 18</span></div>
+  <div class="chips">
+    <div class="blk" style="background:var(--c1);color:var(--c1i)"><small>STREAK</small><b>12</b></div><span class="x">×</span>
+    <div class="blk" style="background:var(--c2);color:var(--c2i)"><small>CLEARED</small><b>2/4</b></div></div>
+  <div class="hand">
+    <div class="card back" style="left:14px;transform:rotate(-13deg) translateY(10px);z-index:0"><div class="em">DD</div><div class="rib">TIMEGUESSR</div></div>
+    <div class="card" style="left:84px;transform:rotate(-4deg) translateY(-22px);z-index:3"><div class="idx">3/6<small>WORDLE</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#tiles"/></svg><div class="nm">#1,642</div><div class="idx idx2">3/6</div></div>
+    <div class="card" style="left:164px;transform:rotate(5deg) translateY(-2px);z-index:2"><div class="idx">455<small>KRILLION</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#krill"/></svg><div class="nm">Top 28%</div><div class="idx idx2">455</div></div>
+    <div class="card back" style="left:232px;transform:rotate(14deg) translateY(14px);z-index:1"><div class="em">DD</div><div class="rib">GEOGUESSR</div></div>
+  </div>
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="lil" style="font-size:22px">Wordle</div><span class="tag">CLEARED</span>
+      <span style="margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)">you 3.62 · world 3.97</span></div>
+    <div class="row"><div class="stat"><b>3/6</b><small>TODAY</small></div><div class="stat"><b>41</b><small>STREAK</small></div>
+      <div class="stat"><b>2</b><small>BEST</small></div><div class="stat" style="background:var(--acc);color:var(--acci)"><b>▲</b><small style="color:var(--acci)">VS WORLD</small></div></div>
+  </div>
+  <div class="dock"><button class="btn on">Hand</button><button class="btn">Stats</button><button class="btn">Vs</button><button class="btn">Arcade</button><button class="btn" style="flex:.6" aria-label="Edit dailies">+</button></div>
+</div></section><section><h2>B · Pocket dark</h2><p>The dark mix mockup whose colors you liked: purple-black, cyan, hot pink and yellow, here with bright white cards.</p><div class="pop" style="--table:#15122a;--grain:.25;--vig:.45;--card:#fff7f8;--ink:#07060f;--title:#fff7f8;--titleShadow:0 3px 0 #07060f;--muted:#5c5670;--c1:#33e1ff;--c1i:#07060f;--c2:#ff3d9a;--c2i:#07060f;--acc:#ffd23f;--acci:#07060f;--back:#2a2547;--backLine:#ff3d9a;--rib:#ff3d9a;--btn:#2a2547;--btnOn:#ff3d9a;--btnI:#fff7f8;--pill:#fff7f8;--stat:#ece6f5">
+  <svg class="felt" width="360" height="560" aria-hidden="true"><rect width="360" height="560" filter="url(#grain)" opacity=".25"/><rect width="360" height="560" fill="url(#vig)" opacity=".45"/></svg>
+  <div class="top"><div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <div class="lil" style="font-size:27px;color:var(--title);text-shadow:var(--titleShadow)">DillyDaily</div><span class="pill">Thu · Dec 18</span></div>
+  <div class="chips">
+    <div class="blk" style="background:var(--c1);color:var(--c1i)"><small>STREAK</small><b>12</b></div><span class="x">×</span>
+    <div class="blk" style="background:var(--c2);color:var(--c2i)"><small>CLEARED</small><b>2/4</b></div></div>
+  <div class="hand">
+    <div class="card back" style="left:14px;transform:rotate(-13deg) translateY(10px);z-index:0"><div class="em">DD</div><div class="rib">TIMEGUESSR</div></div>
+    <div class="card" style="left:84px;transform:rotate(-4deg) translateY(-22px);z-index:3"><div class="idx">3/6<small>WORDLE</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#tiles"/></svg><div class="nm">#1,642</div><div class="idx idx2">3/6</div></div>
+    <div class="card" style="left:164px;transform:rotate(5deg) translateY(-2px);z-index:2"><div class="idx">455<small>KRILLION</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#krill"/></svg><div class="nm">Top 28%</div><div class="idx idx2">455</div></div>
+    <div class="card back" style="left:232px;transform:rotate(14deg) translateY(14px);z-index:1"><div class="em">DD</div><div class="rib">GEOGUESSR</div></div>
+  </div>
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="lil" style="font-size:22px">Wordle</div><span class="tag">CLEARED</span>
+      <span style="margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)">you 3.62 · world 3.97</span></div>
+    <div class="row"><div class="stat"><b>3/6</b><small>TODAY</small></div><div class="stat"><b>41</b><small>STREAK</small></div>
+      <div class="stat"><b>2</b><small>BEST</small></div><div class="stat" style="background:var(--acc);color:var(--acci)"><b>▲</b><small style="color:var(--acci)">VS WORLD</small></div></div>
+  </div>
+  <div class="dock"><button class="btn on">Hand</button><button class="btn">Stats</button><button class="btn">Vs</button><button class="btn">Arcade</button><button class="btn" style="flex:.6" aria-label="Edit dailies">+</button></div>
+</div></section><section><h2>C · Ink & paper</h2><p>Black table, white cards and a single red. Stark and modern; the game art carries all the color.</p><div class="pop" style="--table:#141414;--grain:.28;--vig:.4;--card:#fafafa;--ink:#000000;--title:#fafafa;--titleShadow:0 3px 0 #000;--muted:#555;--c1:#fafafa;--c1i:#000000;--c2:#e63a2e;--c2i:#fafafa;--acc:#e63a2e;--acci:#fafafa;--back:#e63a2e;--backLine:#b52a20;--rib:#141414;--btn:#2a2a2a;--btnOn:#e63a2e;--btnI:#fafafa;--pill:#fafafa;--stat:#ececec">
+  <svg class="felt" width="360" height="560" aria-hidden="true"><rect width="360" height="560" filter="url(#grain)" opacity=".28"/><rect width="360" height="560" fill="url(#vig)" opacity=".4"/></svg>
+  <div class="top"><div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <div class="lil" style="font-size:27px;color:var(--title);text-shadow:var(--titleShadow)">DillyDaily</div><span class="pill">Thu · Dec 18</span></div>
+  <div class="chips">
+    <div class="blk" style="background:var(--c1);color:var(--c1i)"><small>STREAK</small><b>12</b></div><span class="x">×</span>
+    <div class="blk" style="background:var(--c2);color:var(--c2i)"><small>CLEARED</small><b>2/4</b></div></div>
+  <div class="hand">
+    <div class="card back" style="left:14px;transform:rotate(-13deg) translateY(10px);z-index:0"><div class="em">DD</div><div class="rib">TIMEGUESSR</div></div>
+    <div class="card" style="left:84px;transform:rotate(-4deg) translateY(-22px);z-index:3"><div class="idx">3/6<small>WORDLE</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#tiles"/></svg><div class="nm">#1,642</div><div class="idx idx2">3/6</div></div>
+    <div class="card" style="left:164px;transform:rotate(5deg) translateY(-2px);z-index:2"><div class="idx">455<small>KRILLION</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#krill"/></svg><div class="nm">Top 28%</div><div class="idx idx2">455</div></div>
+    <div class="card back" style="left:232px;transform:rotate(14deg) translateY(14px);z-index:1"><div class="em">DD</div><div class="rib">GEOGUESSR</div></div>
+  </div>
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="lil" style="font-size:22px">Wordle</div><span class="tag">CLEARED</span>
+      <span style="margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)">you 3.62 · world 3.97</span></div>
+    <div class="row"><div class="stat"><b>3/6</b><small>TODAY</small></div><div class="stat"><b>41</b><small>STREAK</small></div>
+      <div class="stat"><b>2</b><small>BEST</small></div><div class="stat" style="background:var(--acc);color:var(--acci)"><b>▲</b><small style="color:var(--acci)">VS WORLD</small></div></div>
+  </div>
+  <div class="dock"><button class="btn on">Hand</button><button class="btn">Stats</button><button class="btn">Vs</button><button class="btn">Arcade</button><button class="btn" style="flex:.6" aria-label="Edit dailies">+</button></div>
+</div></section><section><h2>D · Midnight table</h2><p>A slate-teal card table with red, blue and orange accents. The closest of the four to a real card-game table.</p><div class="pop" style="--table:#1f3340;--grain:.25;--vig:.45;--card:#f2efe6;--ink:#101820;--title:#f2efe6;--titleShadow:0 3px 0 #101820;--muted:#4f5a61;--c1:#2b8ad9;--c1i:#f2efe6;--c2:#ec4b3c;--c2i:#f2efe6;--acc:#f4a62a;--acci:#101820;--back:#ec4b3c;--backLine:#b8352a;--rib:#101820;--btn:#2b8ad9;--btnOn:#ec4b3c;--btnI:#f2efe6;--pill:#f2efe6;--stat:#e4dfd2">
+  <svg class="felt" width="360" height="560" aria-hidden="true"><rect width="360" height="560" filter="url(#grain)" opacity=".25"/><rect width="360" height="560" fill="url(#vig)" opacity=".45"/></svg>
+  <div class="top"><div class="mark" aria-hidden="true"><i></i><i></i></div>
+    <div class="lil" style="font-size:27px;color:var(--title);text-shadow:var(--titleShadow)">DillyDaily</div><span class="pill">Thu · Dec 18</span></div>
+  <div class="chips">
+    <div class="blk" style="background:var(--c1);color:var(--c1i)"><small>STREAK</small><b>12</b></div><span class="x">×</span>
+    <div class="blk" style="background:var(--c2);color:var(--c2i)"><small>CLEARED</small><b>2/4</b></div></div>
+  <div class="hand">
+    <div class="card back" style="left:14px;transform:rotate(-13deg) translateY(10px);z-index:0"><div class="em">DD</div><div class="rib">TIMEGUESSR</div></div>
+    <div class="card" style="left:84px;transform:rotate(-4deg) translateY(-22px);z-index:3"><div class="idx">3/6<small>WORDLE</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#tiles"/></svg><div class="nm">#1,642</div><div class="idx idx2">3/6</div></div>
+    <div class="card" style="left:164px;transform:rotate(5deg) translateY(-2px);z-index:2"><div class="idx">455<small>KRILLION</small></div><svg class="art" viewBox="0 0 100 100" aria-hidden="true"><use href="#krill"/></svg><div class="nm">Top 28%</div><div class="idx idx2">455</div></div>
+    <div class="card back" style="left:232px;transform:rotate(14deg) translateY(14px);z-index:1"><div class="em">DD</div><div class="rib">GEOGUESSR</div></div>
+  </div>
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="lil" style="font-size:22px">Wordle</div><span class="tag">CLEARED</span>
+      <span style="margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)">you 3.62 · world 3.97</span></div>
+    <div class="row"><div class="stat"><b>3/6</b><small>TODAY</small></div><div class="stat"><b>41</b><small>STREAK</small></div>
+      <div class="stat"><b>2</b><small>BEST</small></div><div class="stat" style="background:var(--acc);color:var(--acci)"><b>▲</b><small style="color:var(--acci)">VS WORLD</small></div></div>
+  </div>
+  <div class="dock"><button class="btn on">Hand</button><button class="btn">Stats</button><button class="btn">Vs</button><button class="btn">Arcade</button><button class="btn" style="flex:.6" aria-label="Edit dailies">+</button></div>
+</div></section></main></body></html>

@@ -1,10 +1,10 @@
 // Module service worker: receives share text from content/relay.js and keeps the badge current.
 
-import { ingestShare } from '../data/ingest.js';
-import { allGames, getProfile, getResults, getSettings } from '../data/repo.js';
-import { onChange } from '../data/storage.js';
-import { getCatalogGame } from '../lib/catalog.js';
-import { localDayKey, msUntilNextLocalMidnight } from '../lib/dates.js';
+import { ingestShare } from '../data/ingest';
+import { allGames, getProfile, getResults, getSettings } from '../data/repo';
+import { onChange } from '../data/storage';
+import { getCatalogGame } from '../lib/catalog';
+import { localDayKey, msUntilNextLocalMidnight } from '../lib/dates';
 
 const MAX_TEXT = 5000;
 const MIDNIGHT_ALARM = 'dilly-midnight';
