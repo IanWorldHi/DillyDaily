@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like DillyDaily to do?
+      description: Describe the problem or the idea, and how you'd use it.
+    validations:
+      required: true

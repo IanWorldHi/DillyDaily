@@ -2,11 +2,9 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately, not in a public issue:
-
-- GitHub: **Security → Report a vulnerability** on this repository (private vulnerability
-  reporting), or
-- email [YOUR EMAIL] with "DillyDaily security" in the subject.
+Please report security problems privately, not in a public issue. Use
+**Security → Report a vulnerability** on this repository (GitHub private vulnerability
+reporting): https://github.com/IanWorldHi/DillyDaily/security/advisories/new
 
 Include the version (`chrome://extensions` shows it), steps to reproduce and the impact you
 expect. You should get an acknowledgement within 3 working days and a fix or a plan within 30

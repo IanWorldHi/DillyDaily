@@ -82,4 +82,5 @@ ever be opt-in.
 
 ## Contact
 
-Questions or requests: [YOUR EMAIL]
+Questions or requests: open an issue at https://github.com/IanWorldHi/DillyDaily/issues, or
+contact the maintainer privately through the [@IanWorldHi](https://github.com/IanWorldHi) GitHub profile.

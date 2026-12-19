@@ -1,0 +1,34 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game (if it's about a specific daily)
+      placeholder: e.g. Wordle
+  - type: textarea
+    id: share
+    attributes:
+      label: Share text (if a result wasn't captured or was parsed wrong)
+      description: Paste the text the game's Share button copied. Remove anything you don't want public.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: DillyDaily version
+      description: Shown at chrome://extensions and in the options page under About.
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version and OS
+      placeholder: e.g. Chrome 143 on Windows 11

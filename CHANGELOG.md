@@ -27,6 +27,8 @@ The first full tracker release.
 
 ### Changed
 
+- Open source under the MIT License, with contributing guide, code of conduct and issue templates.
+
 - Rewritten in strict TypeScript with React 19 and Vite.
 - The background service worker is the single writer of storage; extension pages send typed,
   validated commands.
