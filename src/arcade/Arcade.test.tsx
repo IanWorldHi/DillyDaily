@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Arcade from './Arcade';
-import { DEFAULT_PALETTE, readPalette } from './render';
+import { DEFAULT_PALETTE, deriveColors, readPalette } from './render';
 
 function fakeContext(): CanvasRenderingContext2D {
   const props: Record<string | symbol, unknown> = { measureText: () => ({ width: 10 }) };
@@ -33,7 +33,11 @@ function setup(high = 0): {
 } {
   const onRunEnd = vi.fn();
   const { unmount } = render(<Arcade high={high} onRunEnd={onRunEnd} />);
-  return { stage: screen.getByRole('application', { name: 'Dilly Run game' }), onRunEnd, unmount };
+  return {
+    stage: screen.getByRole('application', { name: 'Shuffle Storm game' }),
+    onRunEnd,
+    unmount,
+  };
 }
 
 function advance(ms: number): void {
@@ -52,14 +56,18 @@ describe('Arcade', () => {
     const { stage } = setup();
     expect(document.activeElement).toBe(stage);
     expect(stage.getAttribute('tabindex')).toBe('0');
-    expect(screen.getByText(/jump/i).id).toBe(stage.getAttribute('aria-describedby'));
+    const help = screen.getByText(/Focus: hold Shift/);
+    expect(help.id).toBe(stage.getAttribute('aria-describedby'));
+    expect(help.textContent).toMatch(/Wild Card: X/);
   });
 
   it('handles keys on the focused stage and prevents page scrolling', () => {
     const { stage } = setup();
     expect(fireEvent.keyDown(stage, { key: ' ' })).toBe(false);
     expect(screen.getByRole('status').textContent).toMatch(/running/i);
-    expect(fireEvent.keyDown(stage, { key: 'x' })).toBe(true);
+    expect(fireEvent.keyDown(stage, { key: 'ArrowLeft' })).toBe(false);
+    expect(fireEvent.keyDown(stage, { key: 'Shift' })).toBe(false);
+    expect(fireEvent.keyDown(stage, { key: 'q' })).toBe(true);
   });
 
   it('ignores keys pressed outside the stage', () => {
@@ -78,7 +86,7 @@ describe('Arcade', () => {
   it('reports a finished run exactly once', () => {
     const { stage, onRunEnd, unmount } = setup();
     start(stage);
-    advance(6000);
+    advance(30_000);
     expect(onRunEnd).toHaveBeenCalledTimes(1);
     expect(onRunEnd.mock.calls[0]![0]).toBeGreaterThan(0);
     expect(screen.getByRole('status').textContent).toMatch(/game over/i);
@@ -90,17 +98,17 @@ describe('Arcade', () => {
   it('can retry after game over and reports the next run separately', () => {
     const { stage, onRunEnd } = setup();
     start(stage);
-    advance(6000);
+    advance(30_000);
     start(stage);
     expect(screen.getByRole('status').textContent).toMatch(/running/i);
-    advance(6000);
+    advance(30_000);
     expect(onRunEnd).toHaveBeenCalledTimes(2);
   });
 
   it('reports a run in progress when unmounted, once', () => {
     const { stage, onRunEnd, unmount } = setup();
     start(stage);
-    advance(500);
+    advance(4000);
     unmount();
     expect(onRunEnd).toHaveBeenCalledTimes(1);
     expect(onRunEnd.mock.calls[0]![0]).toBeGreaterThan(0);
@@ -109,7 +117,7 @@ describe('Arcade', () => {
   it('reports on pagehide and not again on unmount', () => {
     const { stage, onRunEnd, unmount } = setup();
     start(stage);
-    advance(500);
+    advance(4000);
     fireEvent(window, new Event('pagehide'));
     expect(onRunEnd).toHaveBeenCalledTimes(1);
     unmount();
@@ -125,7 +133,7 @@ describe('Arcade', () => {
   it('pauses on window blur and when the stage loses focus, and resumes with P', () => {
     const { stage, onRunEnd, unmount } = setup();
     start(stage);
-    advance(300);
+    advance(4000);
     fireEvent.blur(window);
     expect(screen.getByRole('status').textContent).toMatch(/paused/i);
     advance(10_000);
@@ -148,11 +156,53 @@ describe('Arcade', () => {
     visibility.mockRestore();
   });
 
+  it('uses Space as the Wild Card during play, not as a restart', () => {
+    const { stage, onRunEnd } = setup();
+    start(stage);
+    advance(1000);
+    fireEvent.keyDown(stage, { key: 'p' });
+    expect(screen.getByRole('status').textContent).toMatch(/paused/i);
+    fireEvent.keyDown(stage, { key: ' ' });
+    expect(screen.getByRole('status').textContent).toMatch(/^running\.$/i);
+    expect(fireEvent.keyDown(stage, { key: ' ' })).toBe(false);
+    expect(screen.getByRole('status').textContent).toMatch(/^running\.$/i);
+    expect(onRunEnd).not.toHaveBeenCalled();
+  });
+
+  it('suppresses the context menu so right-click can focus', () => {
+    const { stage } = setup();
+    expect(fireEvent.contextMenu(stage)).toBe(false);
+  });
+
   it('starts with a tap', () => {
     const { stage } = setup();
     fireEvent.pointerDown(stage, { button: 0 });
     fireEvent.pointerUp(stage);
     expect(screen.getByRole('status').textContent).toMatch(/running/i);
+  });
+});
+
+describe('deriveColors', () => {
+  it('keeps light-table bullet colours and lifts them on dark tables', () => {
+    const light = deriveColors(DEFAULT_PALETTE);
+    expect(light.dark).toBe(false);
+    expect(light.tints[0]).toBe(DEFAULT_PALETTE.chip2);
+    const midnight = deriveColors({ ...DEFAULT_PALETTE, table: '#1f3340', chip1: '#1f6db0' });
+    expect(midnight.dark).toBe(true);
+    expect(midnight.tints[1]).not.toBe('#1f6db0');
+  });
+
+  it('keeps the three bullet tints distinct on ink-paper (red accent = red chip)', () => {
+    const ink = deriveColors({
+      ...DEFAULT_PALETTE,
+      table: '#141414',
+      card: '#fafafa',
+      chip1: '#fafafa',
+      chip2: '#cf2e24',
+      accent: '#cf2e24',
+      back: '#e63a2e',
+    });
+    expect(new Set(ink.tints).size).toBe(3);
   });
 });
 

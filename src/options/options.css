@@ -107,15 +107,9 @@
   font-weight: 700;
 }
 
-.dd-catalog--add .dd-pick > span {
+.dd-catalog--add .dd-pick > span:not(.dd-gicon) {
   flex: 1;
   font-weight: 700;
-}
-
-.dd-pick__art {
-  width: 40px;
-  height: 40px;
-  flex: none;
 }
 
 .dd-manage {
@@ -135,12 +129,6 @@
 
 .dd-manage__row:last-child {
   border-bottom: 0;
-}
-
-.dd-manage__art {
-  width: 40px;
-  height: 40px;
-  flex: none;
 }
 
 .dd-manage__info {
@@ -191,6 +179,17 @@
 .dd-theme {
   border-radius: 14px;
   padding: 4px;
+}
+
+/* Keep the hidden radio in the middle of its label, not in the rounded corner, so a click at
+   its position always lands on the label. */
+.dd-theme {
+  position: relative;
+}
+
+.dd-theme > input {
+  top: 50%;
+  left: 50%;
 }
 
 .dd-theme:has(input:checked) {
@@ -249,4 +248,149 @@
 
 .dd-theme__name {
   color: var(--dd-ink);
+}
+
+/* Custom game icon picker (add form and the Edit icon dialog). */
+.dd-iconpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.dd-iconpick__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.dd-iconpick__card {
+  position: relative;
+  width: 96px;
+  height: 128px;
+  border: 3px solid var(--dd-ink);
+  border-radius: 10px;
+  background: var(--dd-card);
+  box-shadow: 0 4px 0 var(--dd-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+.dd-iconpick__art {
+  width: 62px;
+  height: 62px;
+}
+
+.dd-iconpick__card-name {
+  max-width: 100%;
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-iconpick__sizes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dd-iconpick__controls {
+  flex: 1;
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dd-iconpick__set {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dd-iconpick__set p {
+  margin: 0;
+}
+
+.dd-iconpick__grid,
+.dd-iconpick__swatches,
+.dd-iconpick__pic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.dd-iconpick__opt,
+.dd-iconpick__swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.dd-iconpick__opt:hover,
+.dd-iconpick__swatch:hover {
+  border-color: var(--dd-muted);
+}
+
+.dd-iconpick__opt:has(input:checked),
+.dd-iconpick__swatch:has(input:checked) {
+  border-color: var(--dd-ink);
+  background: var(--dd-accent);
+}
+
+.dd-iconpick__opt:has(input:focus-visible),
+.dd-iconpick__swatch:has(input:focus-visible),
+.dd-iconpick__upload:has(input:focus-visible) {
+  outline: 3px solid var(--dd-focus);
+  outline-offset: 2px;
+}
+
+.dd-iconpick__swatch i {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #1c1a16;
+  border-radius: 50%;
+}
+
+.dd-iconpick__custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dd-iconpick__custom input {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--dd-ink);
+  border-radius: 6px;
+  background: var(--dd-card);
+  cursor: pointer;
+}
+
+.dd-iconpick__upload {
+  position: relative;
+  cursor: pointer;
 }

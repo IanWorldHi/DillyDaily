@@ -5,7 +5,16 @@
 // - Extension pages (popup, options) may send any `Command`.
 // - Web pages cannot message the extension at all (no `externally_connectable`).
 
-import type { ArcadeStats, Better, ExportFile, Game, Result, Settings, ThemeId } from './types';
+import type {
+  ArcadeStats,
+  Better,
+  CustomIcon,
+  ExportFile,
+  Game,
+  Result,
+  Settings,
+  ThemeId,
+} from './types';
 
 /** Content script -> background. */
 export interface ShareCaptured {
@@ -22,7 +31,17 @@ export type Command =
   | { type: 'ADD_DAILY'; gameId: string }
   | { type: 'REMOVE_DAILY'; gameId: string }
   | { type: 'MOVE_DAILY'; gameId: string; dir: -1 | 1 }
-  | { type: 'ADD_CUSTOM_GAME'; name: string; url?: string; better?: Better }
+  | {
+      type: 'ADD_CUSTOM_GAME';
+      name: string;
+      url?: string;
+      better?: Better;
+      icon?: CustomIcon;
+      /** A 96×96 PNG data URL (see isIconImage), stored in chrome.storage.local. */
+      image?: string;
+    }
+  /** Replaces a custom game's icon; image null removes its picture. */
+  | { type: 'SET_CUSTOM_ICON'; id: string; icon: CustomIcon; image: string | null }
   | { type: 'SET_THEME'; theme: ThemeId }
   | { type: 'COMPLETE_ONBOARDING' }
   | { type: 'RECORD_ARCADE_RUN'; score: number }
@@ -42,6 +61,7 @@ export interface CommandData {
   REMOVE_DAILY: { settings: Settings };
   MOVE_DAILY: { settings: Settings };
   ADD_CUSTOM_GAME: { game: Game; settings: Settings };
+  SET_CUSTOM_ICON: { settings: Settings; images: Record<string, string> };
   SET_THEME: { settings: Settings };
   COMPLETE_ONBOARDING: { settings: Settings };
   RECORD_ARCADE_RUN: { arcade: ArcadeStats; isNew: boolean };
@@ -82,4 +102,6 @@ export const LIMITS = {
   customGames: 30,
   importBytes: 5_000_000,
   arcadeScore: 10_000_000,
+  /** Characters in a custom game's picture (a PNG data URL). */
+  iconImage: 40_000,
 } as const;

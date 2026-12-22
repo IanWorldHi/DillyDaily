@@ -5,7 +5,7 @@ import { CATALOG } from '../lib/catalog';
 import { Button } from '../ui/components/Button';
 import { Panel } from '../ui/components/Panel';
 import { useToast } from '../ui/components/Toast';
-import { CardArt } from '../ui/components/art/CardArt';
+import { GameIcon } from '../ui/components/GameIcon';
 import { useSend } from '../ui/hooks/useSend';
 import { requestOrigins } from '../ui/permissions';
 
@@ -70,7 +70,7 @@ export function Onboarding({ settings }: { settings: Settings }) {
                 onChange={() => toggle(game.id)}
               />
               <label htmlFor={id}>
-                <CardArt game={game} className="dd-pick__art" />
+                <GameIcon game={game} size={36} />
                 <span>{game.name}</span>
               </label>
             </div>

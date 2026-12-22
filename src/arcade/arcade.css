@@ -6,14 +6,14 @@
 .dd-arcade__stage {
   box-sizing: border-box;
   width: 336px;
-  height: 276px;
+  height: 390px;
   border: 3px solid var(--dd-ink, #1d1b16);
   border-radius: 14px;
   box-shadow: 0 4px 0 var(--dd-ink, #1d1b16);
   overflow: hidden;
   background: var(--dd-card, #fffaf0);
-  cursor: pointer;
-  /* Taps are jumps: no scrolling, zooming or double-tap delay over the game. */
+  cursor: crosshair;
+  /* Drags steer the ship: no scrolling, zooming or double-tap delay over the game. */
   touch-action: none;
   user-select: none;
   outline: none;
@@ -27,11 +27,11 @@
 .dd-arcade__canvas {
   display: block;
   width: 330px;
-  height: 270px;
+  height: 384px;
 }
 
 .dd-arcade__help {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: 11px;
   font-weight: 500;
   text-align: center;

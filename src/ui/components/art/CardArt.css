@@ -1,0 +1,16 @@
+/* A custom game's uploaded picture, framed like the drawn art. */
+.dd-art-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dd-art-pic img {
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid #1c1a16;
+  border-radius: 16%;
+  box-shadow: 0 3px 0 #1c1a16;
+}

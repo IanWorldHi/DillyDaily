@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { __setBackend, createMemoryBackend, local, sync } from './storage';
-import { defaultSettings, readArcade, readResults, readSettings, subscribe } from './read';
+import {
+  defaultSettings,
+  readArcade,
+  readImages,
+  readResults,
+  readSettings,
+  readSnapshot,
+  subscribe,
+} from './read';
 
 const good = {
   id: 'r1',
@@ -37,6 +45,20 @@ describe('read', () => {
     expect(await readArcade()).toEqual({ high: 0, plays: 0 });
   });
 
+  it('validates stored pictures, dropping bad entries', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    await local.set('images', {
+      'custom-a-1': png,
+      'custom-b-2': 'javascript:alert(1)',
+      'custom-c-3': 'data:image/svg+xml;base64,PHN2Zz4=',
+      wordle: png,
+    });
+    expect(await readImages()).toEqual({ 'custom-a-1': png });
+    expect((await readSnapshot()).images).toEqual({ 'custom-a-1': png });
+    await local.set('images', 'garbage');
+    expect(await readImages()).toEqual({});
+  });
+
   it('treats a non-array results value as empty', async () => {
     await local.set('results', { not: 'an array' });
     expect(await readResults()).toEqual([]);
@@ -55,8 +77,10 @@ describe('read', () => {
     expect(cb).not.toHaveBeenCalled();
     await local.set('results', []);
     expect(cb).toHaveBeenCalledTimes(1);
+    await local.set('images', {});
+    expect(cb).toHaveBeenCalledTimes(2);
     off();
     await local.set('results', []);
-    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,8 @@
+import { PHASE_NAMES, findBoss } from './boss';
 import {
   WORLD_H,
   WORLD_W,
+  canRestart,
   createGame,
   endRun,
   pause,
@@ -11,7 +13,14 @@ import {
   type GameState,
   type Input,
 } from './engine';
-import { DEFAULT_PALETTE, formatScore, readPalette, render, type Palette } from './render';
+import {
+  DEFAULT_PALETTE,
+  deriveColors,
+  formatScore,
+  readPalette,
+  render,
+  type Colors,
+} from './render';
 
 export interface ArcadeOptions {
   canvas: HTMLCanvasElement;
@@ -24,12 +33,22 @@ export interface ArcadeOptions {
   seed: number;
 }
 
+export interface PointerInfo {
+  id: number;
+  button: number;
+  clientX: number;
+  clientY: number;
+  /** 'mouse', 'touch' or 'pen'. */
+  type: string;
+}
+
 export interface ArcadeController {
   /** Returns true when the key belongs to the game (caller should preventDefault). */
   keyDown(key: string, repeat: boolean): boolean;
   keyUp(key: string): boolean;
-  pointerDown(): void;
-  pointerUp(): void;
+  pointerDown(pointer: PointerInfo): void;
+  pointerMove(pointer: PointerInfo): void;
+  pointerUp(pointer: PointerInfo): void;
   /** Pauses a running game (focus lost, tab hidden). */
   suspend(): void;
   /** Ends and reports a run in progress (the popup is closing). */
@@ -40,9 +59,21 @@ export interface ArcadeController {
   destroy(): void;
 }
 
-const JUMP_KEYS = new Set([' ', 'ArrowUp', 'w', 'W']);
-const DUCK_KEYS = new Set(['ArrowDown', 's', 'S']);
-const PAUSE_KEYS = new Set(['p', 'P', 'Escape']);
+type Dir = 'left' | 'right' | 'up' | 'down';
+const DIRS: Record<string, Dir> = {
+  arrowleft: 'left',
+  a: 'left',
+  arrowright: 'right',
+  d: 'right',
+  arrowup: 'up',
+  w: 'up',
+  arrowdown: 'down',
+  s: 'down',
+};
+const PAUSE_KEYS = new Set(['p', 'escape']);
+const DOUBLE_TAP_MS = 300;
+/** Effects keep animating this long after game over (and the restart prompt lights up). */
+const OVER_ANIM_S = 2.5;
 
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,7 +83,7 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
   const { canvas, themeRoot } = options;
   const ctx = canvas.getContext('2d');
   let state: GameState = createGame(options.seed);
-  let palette: Palette = DEFAULT_PALETTE;
+  let colors: Colors = deriveColors(DEFAULT_PALETTE);
   let reducedMotion = prefersReducedMotion();
   let newBestAt: number | null = null;
   let bestAtStart = 0;
@@ -60,8 +91,26 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
   let frame = 0;
   let lastTime: number | null = null;
   let destroyed = false;
-  const held = { jump: false, duck: false };
-  let jumpPressed = false;
+
+  const held: Record<Dir, boolean> = { left: false, right: false, up: false, down: false };
+  let shiftFocus = false;
+  let mouseFocus = false;
+  const touches = new Set<number>();
+  let dragId: number | null = null;
+  let dragAnchorX = 0;
+  let dragAnchorY = 0;
+  let dragShipX = 0;
+  let dragShipY = 0;
+  let lastTap = { at: -Infinity, x: 0, y: 0 };
+  const input: Input = {
+    moveX: 0,
+    moveY: 0,
+    focus: false,
+    bomb: false,
+    pointer: false,
+    targetX: 0,
+    targetY: 0,
+  };
 
   function setupCanvas(): void {
     const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
@@ -72,7 +121,7 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
 
   function draw(): void {
     if (!ctx) return;
-    render(ctx, state, palette, { high: options.getHigh(), newBestAt, reducedMotion });
+    render(ctx, state, colors, { high: options.getHigh(), newBestAt, reducedMotion });
   }
 
   function report(): void {
@@ -81,15 +130,56 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     options.onRunEnd(score(state));
   }
 
-  function announceOver(): void {
-    const final = score(state);
-    const best = final > bestAtStart && bestAtStart > 0 ? ' New best!' : '';
-    options.announce(`Game over. Score ${formatScore(final)}.${best} Press Space to retry.`);
+  function announceEvents(): void {
+    for (const event of state.events) {
+      switch (event) {
+        case 'wave':
+          options.announce(`Wave ${state.wave}.`);
+          break;
+        case 'boss':
+          options.announce('Boss: The Dealer is at the table!');
+          break;
+        case 'phase': {
+          const boss = findBoss(state);
+          options.announce(`The Dealer switches to ${PHASE_NAMES[boss?.phase ?? 0]}.`);
+          break;
+        }
+        case 'bossDown':
+          options.announce('The Dealer is beaten! Extra heart.');
+          break;
+        case 'hit': {
+          const lives = state.player.lives;
+          if (lives > 0)
+            options.announce(`Hit! ${lives} ${lives === 1 ? 'heart' : 'hearts'} left.`);
+          break;
+        }
+        case 'wildReady':
+          options.announce('Wild Card ready: press X.');
+          break;
+        case 'over': {
+          const final = score(state);
+          const best = final > bestAtStart && bestAtStart > 0 ? ' New best!' : '';
+          options.announce(
+            `Game over. Score ${formatScore(final)}. Wave ${state.wave}.${best} Press Space to play again.`,
+          );
+          break;
+        }
+        default:
+          break;
+      }
+    }
   }
 
   function animating(): boolean {
-    // Keep ticking briefly after game over for the end effects and restart delay.
-    return state.status === 'running' || (state.status === 'over' && state.overTime < 0.5);
+    return state.status === 'running' || (state.status === 'over' && state.overTime < OVER_ANIM_S);
+  }
+
+  function buildInput(): Input {
+    input.moveX = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    input.moveY = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+    input.focus = shiftFocus || mouseFocus || touches.size >= 2;
+    input.pointer = dragId !== null && touches.size < 2;
+    return input;
   }
 
   function onFrame(now: number): void {
@@ -98,13 +188,11 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     const dt = lastTime === null ? 0 : now - lastTime;
     lastTime = now;
     const wasRunning = state.status === 'running';
-    step(state, { jumpPressed, jumpHeld: held.jump, duck: held.duck } satisfies Input, dt);
-    jumpPressed = false;
+    step(state, buildInput(), dt);
+    input.bomb = false;
     if (bestAtStart > 0 && newBestAt === null && score(state) > bestAtStart) newBestAt = state.time;
-    if (wasRunning && state.status === 'over') {
-      report();
-      announceOver();
-    }
+    if (wasRunning && state.status === 'over') report();
+    announceEvents();
     draw();
     if (animating()) frame = requestAnimationFrame(onFrame);
   }
@@ -120,6 +208,14 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     frame = 0;
   }
 
+  function releaseAll(): void {
+    held.left = held.right = held.up = held.down = false;
+    shiftFocus = false;
+    mouseFocus = false;
+    touches.clear();
+    dragId = null;
+  }
+
   function begin(): void {
     const next = startRun(state);
     if (next.status !== 'running') return;
@@ -128,24 +224,18 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     reported = false;
     bestAtStart = options.getHigh();
     reducedMotion = prefersReducedMotion();
-    palette = readPalette(themeRoot);
+    colors = deriveColors(readPalette(themeRoot));
+    input.bomb = false;
     ensureLoop();
     draw();
-    options.announce('Running. Space to jump, Down to duck, P to pause.');
-  }
-
-  function press(): void {
-    if (state.status === 'running') jumpPressed = true;
-    else if (state.status === 'paused') togglePause();
-    else begin();
+    options.announce('Running. Arrows to move, Shift to focus, X for the Wild Card, P to pause.');
   }
 
   function togglePause(): void {
     if (state.status === 'running') pause(state);
     else if (state.status === 'paused') resume(state);
     else return;
-    held.jump = false;
-    held.duck = false;
+    releaseAll();
     if (state.status === 'paused') stopLoop();
     else ensureLoop();
     draw();
@@ -154,24 +244,46 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     );
   }
 
+  /** Space, Enter or a tap outside of play: start, resume or play again. */
+  function press(): void {
+    if (state.status === 'paused') togglePause();
+    else if (canRestart(state)) begin();
+  }
+
+  function toWorld(clientX: number, clientY: number): [number, number] | null {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    return [
+      ((clientX - rect.left) * WORLD_W) / rect.width,
+      ((clientY - rect.top) * WORLD_H) / rect.height,
+    ];
+  }
+
   setupCanvas();
-  palette = readPalette(themeRoot);
+  colors = deriveColors(readPalette(themeRoot));
   draw();
 
   return {
-    keyDown(key, repeat) {
-      if (JUMP_KEYS.has(key)) {
-        held.jump = true;
-        if (!repeat) press();
+    keyDown(rawKey, repeat) {
+      const key = rawKey.toLowerCase();
+      const dir = DIRS[key];
+      if (dir) {
+        held[dir] = true;
         return true;
       }
-      if (key === 'Enter') {
+      if (key === 'shift') {
+        shiftFocus = true;
+        return true;
+      }
+      if (key === ' ' || key === 'x') {
+        if (repeat) return true;
+        if (state.status === 'running') input.bomb = true;
+        else if (key === ' ') press();
+        return true;
+      }
+      if (key === 'enter') {
         if (state.status === 'running') return false;
         if (!repeat) press();
-        return true;
-      }
-      if (DUCK_KEYS.has(key)) {
-        held.duck = true;
         return true;
       }
       if (PAUSE_KEYS.has(key)) {
@@ -180,22 +292,54 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
       }
       return false;
     },
-    keyUp(key) {
-      if (JUMP_KEYS.has(key)) held.jump = false;
-      else if (DUCK_KEYS.has(key)) held.duck = false;
+    keyUp(rawKey) {
+      const key = rawKey.toLowerCase();
+      const dir = DIRS[key];
+      if (dir) held[dir] = false;
+      else if (key === 'shift') shiftFocus = false;
       else return false;
       return true;
     },
-    pointerDown() {
-      held.jump = true;
-      press();
+    pointerDown(pointer) {
+      if (pointer.button === 2) {
+        mouseFocus = true;
+        return;
+      }
+      if (pointer.button !== 0) return;
+      if (pointer.type !== 'mouse') touches.add(pointer.id);
+      if (state.status !== 'running') {
+        press();
+        return;
+      }
+      const now = performance.now();
+      const near =
+        Math.abs(pointer.clientX - lastTap.x) < 40 && Math.abs(pointer.clientY - lastTap.y) < 40;
+      if (now - lastTap.at < DOUBLE_TAP_MS && near) input.bomb = true;
+      lastTap = { at: now, x: pointer.clientX, y: pointer.clientY };
+      const at = toWorld(pointer.clientX, pointer.clientY);
+      if (!at || touches.size >= 2) return;
+      dragId = pointer.id;
+      [dragAnchorX, dragAnchorY] = at;
+      dragShipX = state.player.x;
+      dragShipY = state.player.y;
+      input.targetX = dragShipX;
+      input.targetY = dragShipY;
     },
-    pointerUp() {
-      held.jump = false;
+    pointerMove(pointer) {
+      if (pointer.id !== dragId) return;
+      const at = toWorld(pointer.clientX, pointer.clientY);
+      if (!at) return;
+      // Relative drag: the ship moves with the finger without hiding under it.
+      input.targetX = dragShipX + at[0] - dragAnchorX;
+      input.targetY = dragShipY + at[1] - dragAnchorY;
+    },
+    pointerUp(pointer) {
+      if (pointer.button === 2) mouseFocus = false;
+      touches.delete(pointer.id);
+      if (pointer.id === dragId) dragId = null;
     },
     suspend() {
-      held.jump = false;
-      held.duck = false;
+      releaseAll();
       if (state.status === 'running') togglePause();
     },
     finish() {
@@ -207,7 +351,7 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
       ensureLoop();
     },
     refreshTheme() {
-      palette = readPalette(themeRoot);
+      colors = deriveColors(readPalette(themeRoot));
       draw();
     },
     redraw: draw,

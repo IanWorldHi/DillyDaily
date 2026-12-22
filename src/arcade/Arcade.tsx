@@ -7,11 +7,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { createArcade, type ArcadeController } from './loop';
+import { createArcade, type ArcadeController, type PointerInfo } from './loop';
 import './arcade.css';
 
 export interface ArcadeProps {
-  /** Best score so far (shown as HI and used for the NEW BEST flash). */
+  /** Best score so far (shown as HI and BEST, and used for the NEW BEST flash). */
   high: number;
   /** Called once per finished run, including a run cut short when the popup closes. */
   onRunEnd: (score: number) => void;
@@ -27,7 +27,18 @@ function loadFonts(): Promise<unknown> {
   return Promise.all([
     document.fonts.load('20px "Lilita One"'),
     document.fonts.load('500 12px Rubik'),
+    document.fonts.load('700 10px Rubik'),
   ]);
+}
+
+function pointerInfo(event: PointerEvent<HTMLDivElement>): PointerInfo {
+  return {
+    id: event.pointerId,
+    button: event.button,
+    clientX: event.clientX,
+    clientY: event.clientY,
+    type: event.pointerType,
+  };
 }
 
 export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
@@ -98,11 +109,24 @@ export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
     if (controllerRef.current?.keyUp(event.key)) event.preventDefault();
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    if (event.button !== 0) return;
     stageRef.current?.focus({ preventScroll: true });
-    controllerRef.current?.pointerDown();
+    // Keep receiving moves while dragging, even past the stage's edge. Capture throws for a
+    // pointer that is no longer active (e.g. a synthetic event); dragging still works without it.
+    if (event.button === 0) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+    controllerRef.current?.pointerDown(pointerInfo(event));
   };
-  const onPointerUp = (): void => controllerRef.current?.pointerUp();
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
+    controllerRef.current?.pointerMove(pointerInfo(event));
+  };
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>): void => {
+    controllerRef.current?.pointerUp(pointerInfo(event));
+  };
 
   return (
     <div className="dd-arcade">
@@ -113,22 +137,24 @@ export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
         ref={stageRef}
         className="dd-arcade__stage"
         role="application"
-        aria-label="Dilly Run game"
+        aria-label="Shuffle Storm game"
         aria-describedby={helpId}
         tabIndex={0}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={onPointerUp}
+        onContextMenu={(event) => event.preventDefault()}
         onBlur={() => controllerRef.current?.suspend()}
       >
         <canvas ref={canvasRef} className="dd-arcade__canvas" aria-hidden="true" />
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       <p id={helpId} className="dd-arcade__help">
-        Space or ↑ jump (hold for higher) · ↓ duck · P pause · tap to jump
+        Move: arrows, WASD or drag · Focus: hold Shift, right-click or two fingers · Wild Card: X,
+        Space or double-tap · Pause: P
       </p>
       <div className="dd-arcade__sr" role="status" aria-live="polite">
         {announcement}

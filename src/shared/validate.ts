@@ -4,9 +4,11 @@
 
 import { LIMITS, type Command, type ShareCaptured } from './messages';
 import {
+  GLYPHS,
   THEMES,
   type ArcadeStats,
   type Better,
+  type CustomIcon,
   type ExportFile,
   type Game,
   type Result,
@@ -58,6 +60,33 @@ export function isHttpUrl(v: unknown): v is string {
 
 export const isPercentile = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 100;
 
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const PNG_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export const isHexColor = (v: unknown): v is string => typeof v === 'string' && HEX_COLOR.test(v);
+export const isCustomGameId = (v: unknown): v is string => isGameId(v) && v.startsWith('custom-');
+
+/** A custom game's picture: a base64 PNG data URL, nothing else (no http:, javascript:, SVG). */
+export const isIconImage = (v: unknown): v is string =>
+  isNonEmptyStr(v, LIMITS.iconImage) && PNG_DATA_URL.test(v);
+
+/** A custom game's icon, rebuilt field by field; null if the colour or glyph is not allowed. */
+export function toCustomIcon(v: unknown): CustomIcon | null {
+  if (!isObj(v) || !isHexColor(v.color)) return null;
+  if (v.glyph !== null && !oneOf(v.glyph, GLYPHS)) return null;
+  return { glyph: v.glyph, color: v.color };
+}
+
+/** Stored or imported pictures by custom game id; anything malformed is dropped. */
+export function toImages(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!isObj(v)) return out;
+  for (const [id, image] of Object.entries(v)) {
+    if (isCustomGameId(id) && isIconImage(image)) out[id] = image;
+  }
+  return out;
+}
+
 // ---- messages ----
 
 export function isShareCaptured(msg: unknown): msg is ShareCaptured {
@@ -94,12 +123,23 @@ export function parseCommand(msg: unknown): Command | null {
       if (!name || name.length > LIMITS.gameName) return null;
       if (msg.url !== undefined && msg.url !== '' && !isHttpUrl(msg.url)) return null;
       if (msg.better !== undefined && !oneOf(msg.better, BETTER)) return null;
+      const icon = msg.icon === undefined ? undefined : toCustomIcon(msg.icon);
+      if (icon === null) return null;
+      if (msg.image !== undefined && !isIconImage(msg.image)) return null;
       return {
         type: msg.type,
         name,
         ...(isHttpUrl(msg.url) ? { url: msg.url } : {}),
         ...(msg.better !== undefined ? { better: msg.better } : {}),
+        ...(icon ? { icon } : {}),
+        ...(isIconImage(msg.image) ? { image: msg.image } : {}),
       };
+    }
+    case 'SET_CUSTOM_ICON': {
+      const icon = toCustomIcon(msg.icon);
+      const image = msg.image === null ? null : isIconImage(msg.image) ? msg.image : undefined;
+      if (!isGameId(msg.id) || !icon || image === undefined) return null;
+      return { type: msg.type, id: msg.id, icon, image };
     }
     case 'SET_THEME':
       return isTheme(msg.theme) ? { type: msg.type, theme: msg.theme } : null;
@@ -132,12 +172,14 @@ function toScoring(v: unknown): Scoring | null {
 
 /** A user-made game as stored in settings. Catalog games never come through here. */
 export function toCustomGame(v: unknown): Game | null {
-  if (!isObj(v) || !isGameId(v.id) || !v.id.startsWith('custom-')) return null;
+  if (!isObj(v) || !isCustomGameId(v.id)) return null;
   if (!isNonEmptyStr(v.name, LIMITS.gameName) || !isStr(v.short, 8) || !isStr(v.color, 32))
     return null;
   if (!(v.url === '' || isHttpUrl(v.url))) return null;
   const scoring = toScoring(v.scoring);
   if (!scoring) return null;
+  // A bad icon is dropped, not fatal: the game still shows its initials.
+  const icon = toCustomIcon(v.icon);
   return {
     id: v.id,
     name: v.name,
@@ -148,6 +190,7 @@ export function toCustomGame(v: unknown): Game | null {
     scoring,
     globalAvg: null,
     custom: true,
+    ...(icon ? { icon } : {}),
   };
 }
 
@@ -236,6 +279,7 @@ export function toExportFile(
       settings: toSettings(v.settings, defaults),
       results: kept,
       arcade: toArcade(v.arcade),
+      ...(v.images !== undefined ? { images: toImages(v.images) } : {}),
     },
     dropped: results.length - kept.length,
   };

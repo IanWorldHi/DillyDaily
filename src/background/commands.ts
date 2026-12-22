@@ -20,7 +20,9 @@ import {
   addDaily,
   allGames,
   clearAll,
+  deleteImage,
   getArcade,
+  getImages,
   getProfile,
   getResults,
   getSettings,
@@ -30,7 +32,10 @@ import {
   moveDaily,
   recordArcadeRun,
   removeDaily,
+  replaceImagesFor,
   saveSettings,
+  setCustomIcon,
+  setImage,
   updateSettings,
 } from '../data/repo';
 import { ingestShare, markDone, undoToday } from './ingest';
@@ -107,12 +112,21 @@ const handlers: Handlers = {
     return ok({ settings: await moveDaily(gameId, dir) });
   },
 
-  async ADD_CUSTOM_GAME({ name, url, better }) {
+  async ADD_CUSTOM_GAME({ name, url, better, icon, image }) {
     if ((await getSettings()).customGames.length >= LIMITS.customGames) {
       return fail('invalid-input', `You can have up to ${LIMITS.customGames} custom games.`);
     }
-    const game = await addCustomGame({ name, url, better });
+    // The game first: it's the write that can hit the sync quota.
+    const game = await addCustomGame({ name, url, better, icon });
+    if (image) await setImage(game.id, image);
     return ok({ game, settings: await getSettings() });
+  },
+
+  async SET_CUSTOM_ICON({ id, icon, image }) {
+    const settings = await setCustomIcon(id, icon);
+    if (!settings) return fail('unknown-game', 'That is not one of your custom games.');
+    const images = image ? await setImage(id, image) : await deleteImage(id);
+    return ok({ settings, images });
   },
 
   async SET_THEME({ theme }) {
@@ -129,10 +143,11 @@ const handlers: Handlers = {
   },
 
   async EXPORT_DATA() {
-    const [settings, results, arcade] = await Promise.all([
+    const [settings, results, arcade, images] = await Promise.all([
       getSettings(),
       getResults(),
       getArcade(),
+      getImages(),
     ]);
     const file: ExportFile = {
       app: 'dillydaily',
@@ -141,6 +156,7 @@ const handlers: Handlers = {
       settings,
       results,
       arcade,
+      images,
     };
     return ok({ file });
   },
@@ -157,10 +173,11 @@ const handlers: Handlers = {
     const parsed = toExportFile(file, defaultSettings());
     if (!parsed) return fail('invalid-import', "That isn't a DillyDaily export file.");
 
-    const { settings, results, arcade } = parsed.file;
+    const { settings, results, arcade, images = {} } = parsed.file;
     const known = new Set(allGames(settings).map((g) => g.id));
     // Settings first: it's the write that can hit the sync quota, and then nothing has changed.
     await saveSettings({ ...settings, dailies: settings.dailies.filter((id) => known.has(id)) });
+    await replaceImagesFor(new Set(settings.customGames.map((g) => g.id)), images);
     const added = await mergeResults(results);
     await mergeArcade(arcade);
     await reconcileContentScripts();

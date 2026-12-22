@@ -36,6 +36,8 @@ describe('Hand view', () => {
     expect(within(cards[0]!).getByText('#1,642')).toBeInTheDocument();
     expect(cards[1]).toHaveAccessibleName('Krillion: not played yet');
     expect(cards[1]!.querySelector('.dd-card--back')).not.toBeNull();
+    // Face-down cards still show which game they are: an icon in the corner and the medallion.
+    expect(cards[1]!.querySelectorAll('.dd-card--back .dd-gicon svg')).toHaveLength(2);
     expect(screen.getByRole('group', { name: /cleared today/ })).toHaveAccessibleName(
       'Streak 0 days, 1 of 3 cleared today',
     );
@@ -139,7 +141,8 @@ describe('Hand view', () => {
     await user.type(box, 'Wordle 1,642 4/6');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(sent()).toContainEqual({ type: 'PASTE_SHARE', text: 'Wordle 1,642 4/6' });
-    expect(await screen.findByText('Saved Wordle: 4/6')).toBeInTheDocument();
+    const saved = await screen.findByText('Saved Wordle: 4/6');
+    expect(saved.querySelector('.dd-gicon')).toHaveAttribute('aria-hidden', 'true');
     expect(box).toHaveValue('');
 
     sendMock.mockResolvedValueOnce({

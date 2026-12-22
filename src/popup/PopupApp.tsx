@@ -3,6 +3,7 @@ import { Button } from '../ui/components/Button';
 import { Dock, VIEW_PANEL_ID, viewTabId, type ViewId } from '../ui/components/Dock';
 import { Felt } from '../ui/components/Felt';
 import { DatePill, Header } from '../ui/components/Header';
+import { GameImagesProvider } from '../ui/components/GameImages';
 import { Panel } from '../ui/components/Panel';
 import { dayLabel } from '../ui/dayLabel';
 import { useSnapshot } from '../ui/hooks/useSnapshot';
@@ -49,20 +50,22 @@ export function PopupApp() {
   }
 
   return (
-    <div className="dd-popup">
-      <Felt />
-      <Header>
-        <DatePill label={dayLabel(today)} />
-      </Header>
-      <main
-        id={VIEW_PANEL_ID}
-        className="dd-popup__view"
-        role="tabpanel"
-        aria-labelledby={viewTabId(view)}
-      >
-        {body}
-      </main>
-      <Dock view={view} onChange={setView} onManage={openOptions} />
-    </div>
+    <GameImagesProvider images={state.snapshot?.images}>
+      <div className="dd-popup">
+        <Felt />
+        <Header>
+          <DatePill label={dayLabel(today)} />
+        </Header>
+        <main
+          id={VIEW_PANEL_ID}
+          className="dd-popup__view"
+          role="tabpanel"
+          aria-labelledby={viewTabId(view)}
+        >
+          {body}
+        </main>
+        <Dock view={view} onChange={setView} onManage={openOptions} />
+      </div>
+    </GameImagesProvider>
   );
 }

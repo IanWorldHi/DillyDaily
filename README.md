@@ -7,6 +7,7 @@ Press a game's own **Share** button and DillyDaily records the result. Today's g
 of cards, face-up once played; the toolbar badge counts what's left. No account, no server: your
 data stays in your browser.
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/IanWorldHi/DillyDaily/actions/workflows/ci.yml/badge.svg)](https://github.com/IanWorldHi/DillyDaily/actions/workflows/ci.yml)
 
 ## Features
@@ -137,6 +138,14 @@ See [docs/TESTING.md](docs/TESTING.md).
    `v<version>` and attach the zip to a GitHub release. CI also builds the zip as an artifact on
    every push.
 
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Want a game supported? Open a
+[game request](https://github.com/IanWorldHi/DillyDaily/issues/new/choose) with a few real share texts.
+
 ## License
 
-Not yet chosen — all rights reserved until a license is added.
+[MIT](LICENSE). Bundled fonts and libraries keep their own licenses — see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). DillyDaily is not affiliated with any of the games it
+tracks.

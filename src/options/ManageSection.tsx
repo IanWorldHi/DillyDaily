@@ -1,14 +1,17 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Game, Settings } from '../shared/types';
 import { originsFor } from '../shared/hosts';
 import { CATALOG } from '../lib/catalog';
 import { Button, ExternalButton } from '../ui/components/Button';
+import { Dialog } from '../ui/components/Dialog';
+import { useGameImage } from '../ui/components/GameImages';
 import { Panel } from '../ui/components/Panel';
 import { useToast } from '../ui/components/Toast';
-import { CardArt } from '../ui/components/art/CardArt';
+import { GameIcon } from '../ui/components/GameIcon';
 import { trackedGames } from '../ui/games';
 import { useSend } from '../ui/hooks/useSend';
 import { requestOrigins } from '../ui/permissions';
+import { DEFAULT_ICON, IconPicker, type IconChoice } from './IconPicker';
 import { useSiteAccess } from './useSiteAccess';
 
 export function ManageSection({ settings }: { settings: Settings }) {
@@ -20,6 +23,7 @@ export function ManageSection({ settings }: { settings: Settings }) {
     [settings],
   );
   const { access, refresh } = useSiteAccess(tracked);
+  const [editing, setEditing] = useState<Game | null>(null);
 
   const enable = async (game: Game) => {
     const granted = await requestOrigins(originsFor(game)); // first: needs the click's user gesture
@@ -56,7 +60,7 @@ export function ManageSection({ settings }: { settings: Settings }) {
               const auto = game.hosts.length === 0 ? null : access[game.id];
               return (
                 <li key={game.id} className="dd-manage__row">
-                  <CardArt game={game} className="dd-manage__art" />
+                  <GameIcon game={game} size={40} />
                   <div className="dd-manage__info">
                     <span className="dd-manage__name">{game.name}</span>
                     <span className="dd-hint">
@@ -72,6 +76,16 @@ export function ManageSection({ settings }: { settings: Settings }) {
                     </span>
                   </div>
                   <div className="dd-manage__buttons">
+                    {game.custom && (
+                      <Button
+                        size="sm"
+                        variant="plain"
+                        aria-label={`Edit icon for ${game.name}`}
+                        onClick={() => setEditing(game)}
+                      >
+                        Edit icon
+                      </Button>
+                    )}
                     {auto === false && (
                       <Button size="sm" variant="accent" onClick={() => void enable(game)}>
                         Enable
@@ -122,6 +136,8 @@ export function ManageSection({ settings }: { settings: Settings }) {
         )}
       </Panel>
 
+      {editing && <EditIconDialog game={editing} onClose={() => setEditing(null)} />}
+
       {untracked.length > 0 && (
         <Panel aria-labelledby="dd-add-title" className="dd-opt-section">
           <h2 id="dd-add-title" className="dd-display dd-opt-title">
@@ -130,7 +146,7 @@ export function ManageSection({ settings }: { settings: Settings }) {
           <ul className="dd-catalog dd-catalog--add">
             {untracked.map((game) => (
               <li key={game.id} className="dd-pick">
-                <CardArt game={game} className="dd-pick__art" />
+                <GameIcon game={game} size={36} />
                 <span>{game.name}</span>
                 <Button
                   size="sm"
@@ -146,5 +162,36 @@ export function ManageSection({ settings }: { settings: Settings }) {
         </Panel>
       )}
     </>
+  );
+}
+
+function EditIconDialog({ game, onClose }: { game: Game; onClose: () => void }) {
+  const toast = useToast();
+  const { pending, run } = useSend();
+  const stored = useGameImage(game.id);
+  const [look, setLook] = useState<IconChoice>(() => ({
+    icon: game.icon ?? DEFAULT_ICON,
+    image: stored,
+  }));
+
+  const save = async () => {
+    const data = await run({ type: 'SET_CUSTOM_ICON', id: game.id, ...look });
+    if (!data) return;
+    toast(`Updated the icon for ${game.name}.`, { tone: 'success' });
+    onClose();
+  };
+
+  return (
+    <Dialog title={`Icon for ${game.name}`} onClose={onClose}>
+      <IconPicker name={game.name} value={look} onChange={setLook} />
+      <div className="dd-opt-actions">
+        <Button onClick={() => void save()} disabled={pending}>
+          Save icon
+        </Button>
+        <Button variant="plain" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </Dialog>
   );
 }

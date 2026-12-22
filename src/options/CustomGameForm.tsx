@@ -6,6 +6,7 @@ import { Button } from '../ui/components/Button';
 import { Panel } from '../ui/components/Panel';
 import { useToast } from '../ui/components/Toast';
 import { useSend } from '../ui/hooks/useSend';
+import { DEFAULT_ICON, IconPicker, type IconChoice } from './IconPicker';
 
 type Scoring = 'check' | Better;
 
@@ -31,6 +32,7 @@ export function CustomGameForm({ settings }: { settings: Settings }) {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [scoring, setScoring] = useState<Scoring>('check');
+  const [look, setLook] = useState<IconChoice>({ icon: DEFAULT_ICON, image: null });
   const [errors, setErrors] = useState<Errors>({});
   const full = settings.customGames.length >= LIMITS.customGames;
 
@@ -44,12 +46,15 @@ export function CustomGameForm({ settings }: { settings: Settings }) {
       name: name.trim(),
       ...(url.trim() ? { url: url.trim() } : {}),
       ...(scoring === 'check' ? {} : { better: scoring }),
+      icon: look.icon,
+      ...(look.image ? { image: look.image } : {}),
     });
     if (!data) return;
     toast(`Added ${name.trim()}.`, { tone: 'success' });
     setName('');
     setUrl('');
     setScoring('check');
+    setLook({ icon: DEFAULT_ICON, image: null });
   };
 
   return (
@@ -120,6 +125,10 @@ export function CustomGameForm({ settings }: { settings: Settings }) {
                 {label}
               </label>
             ))}
+          </fieldset>
+          <fieldset className="dd-radios">
+            <legend className="dd-label">Icon</legend>
+            <IconPicker name={name} value={look} onChange={setLook} />
           </fieldset>
           <div>
             <Button type="submit" disabled={pending}>

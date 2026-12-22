@@ -4,6 +4,7 @@ import type { Snapshot } from '../../data/read';
 import { parseDayKey } from '../../lib/dates';
 import { formatScore, summarize } from '../../lib/stats';
 import { bestStreak, currentStreak } from '../../lib/streaks';
+import { GameIcon } from '../components/GameIcon';
 import { Panel, StatTile } from '../components/Panel';
 import { allGames, trackedGames } from '../games';
 import './views.css';
@@ -53,7 +54,7 @@ function statGames(snapshot: Snapshot): Game[] {
 
 export function StatsView({ snapshot, today }: { snapshot: Snapshot; today: DayKey }) {
   const games = statGames(snapshot);
-  const selectId = useId();
+  const pickerId = useId();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const game = games.find((g) => g.id === pickedId) ?? games[0];
 
@@ -68,22 +69,25 @@ export function StatsView({ snapshot, today }: { snapshot: Snapshot; today: DayK
 
   return (
     <div className="dd-stack">
-      <div className="dd-picker">
-        <label htmlFor={selectId} className="dd-label dd-title-text">
+      {/* Native radios: arrow keys move the pick, Tab leaves the group. */}
+      <div className="dd-chooser" role="radiogroup" aria-labelledby={pickerId}>
+        <span id={pickerId} className="dd-label dd-title-text dd-chooser__label">
           Game
-        </label>
-        <select
-          id={selectId}
-          className="dd-input dd-picker__select"
-          value={game.id}
-          onChange={(e) => setPickedId(e.target.value)}
-        >
-          {games.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
+        </span>
+        {games.map((g) => (
+          <label key={g.id} className="dd-chooser__chip" title={g.name}>
+            <input
+              type="radio"
+              name={pickerId}
+              className="dd-visually-hidden"
+              value={g.id}
+              checked={g.id === game.id}
+              onChange={() => setPickedId(g.id)}
+            />
+            <GameIcon game={g} size={24} />
+            <span className="dd-visually-hidden">{g.name}</span>
+          </label>
+        ))}
       </div>
       <GameStats game={game} results={snapshot.results} today={today} />
     </div>
@@ -100,7 +104,8 @@ function GameStats({ game, results, today }: { game: Game; results: Result[]; to
   return (
     <>
       <Panel aria-labelledby={headingId}>
-        <h2 id={headingId} className="dd-display dd-panel-title">
+        <h2 id={headingId} className="dd-display dd-panel-title dd-with-icon">
+          <GameIcon game={game} size={28} />
           {game.name}
         </h2>
         <div className="dd-detail__stats">

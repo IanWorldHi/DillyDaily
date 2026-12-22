@@ -1,14 +1,19 @@
 import { useId, useState, type FormEvent } from 'react';
 import { LIMITS } from '../../shared/messages';
+import type { Game } from '../../shared/types';
 import { send } from '../api';
 import { Button } from '../components/Button';
+import { GameIcon } from '../components/GameIcon';
 import { friendlyError } from '../errors';
 import './PasteBox.css';
 
-type Status = { tone: 'ok' | 'error'; text: string } | null;
+type Status = { tone: 'ok' | 'error'; text: string; game?: Game } | null;
 
-/** For games without auto-capture: paste the game's Share text to save a result. */
-export function PasteBox() {
+/**
+ * For games without auto-capture: paste the game's Share text to save a result.
+ * @param games  the catalog and custom games, to show the saved game's icon
+ */
+export function PasteBox({ games }: { games: readonly Game[] }) {
   const id = useId();
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>(null);
@@ -39,6 +44,7 @@ export function PasteBox() {
     setText('');
     setStatus({
       tone: 'ok',
+      game: games.find((g) => g.id === result.gameId),
       text: duplicate
         ? `${name} ${result.display} was already saved.`
         : `Saved ${name}: ${result.display}`,
@@ -68,9 +74,10 @@ export function PasteBox() {
         <div className="dd-paste__row">
           <p
             id={`${id}-status`}
-            className={status?.tone === 'error' ? 'dd-error-text' : 'dd-hint'}
+            className={status?.tone === 'error' ? 'dd-error-text' : 'dd-hint dd-paste__ok'}
             aria-live="polite"
           >
+            {status?.game && <GameIcon game={status.game} size={16} />}
             {status?.text ?? ''}
           </p>
           <Button type="submit" size="sm" disabled={pending}>
