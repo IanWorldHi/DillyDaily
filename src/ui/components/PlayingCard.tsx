@@ -1,6 +1,7 @@
 import type { Game, Result } from '../../shared/types';
 import { cardNote, cornerScore } from '../scoreText';
 import { CardArt } from './art/CardArt';
+import { GameIcon } from './GameIcon';
 import './PlayingCard.css';
 
 interface Props {
@@ -16,9 +17,14 @@ export function PlayingCard({ game, result, flip = false }: Props) {
   if (!result) {
     return (
       <div className="dd-card dd-card--back">
-        {/* Corner label: stays readable when the card is mostly covered in a tight fan. */}
-        <div className="dd-card__corner">{game.short}</div>
-        <div className="dd-card__emblem dd-display">DD</div>
+        {/* Corner index (name + icon, like rank + suit): stays readable in a tight fan. */}
+        <div className="dd-card__corner">
+          <span className="dd-card__short">{game.short}</span>
+          <GameIcon game={game} size={20} />
+        </div>
+        <div className="dd-card__emblem">
+          <GameIcon game={game} size={34} />
+        </div>
         <div className="dd-card__ribbon dd-display">{game.name}</div>
       </div>
     );

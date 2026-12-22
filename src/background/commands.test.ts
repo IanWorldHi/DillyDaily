@@ -3,13 +3,22 @@ import { installFakeChrome, type FakeChrome } from '../test/fakeChrome';
 import { LIMITS } from '../shared/messages';
 import { originFor } from '../shared/hosts';
 import type { ExportFile, Result } from '../shared/types';
-import { getArcade, getProfile, getResults, getSettings, recordArcadeRun } from '../data/repo';
+import {
+  getArcade,
+  getImages,
+  getProfile,
+  getResults,
+  getSettings,
+  recordArcadeRun,
+} from '../data/repo';
 import { local, sync } from '../data/storage';
 import { handleCommand } from './commands';
 
 const WORDLE = 'Wordle 1 971 2/6';
 const KRILLION = 'Krillion #103 🦐\n365\n\n🏮🦑🫧🐟🦑🦑🦑';
 const NYT = originFor('www.nytimes.com');
+const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+const PNG2 = 'data:image/png;base64,AAAABBBB';
 const KRILL = [originFor('krillion.io'), originFor('www.krillion.io')];
 
 let fake: FakeChrome;
@@ -161,6 +170,101 @@ describe('list commands', () => {
       ok: false,
       error: { code: 'quota' },
     });
+  });
+});
+
+describe('custom game icons', () => {
+  const addGame = async (extra = {}) =>
+    (await okData(handleCommand({ type: 'ADD_CUSTOM_GAME', name: 'Darts', ...extra }))).game;
+
+  it('ADD_CUSTOM_GAME stores the icon in settings and the picture in local storage', async () => {
+    const icon = { glyph: 'rocket', color: '#2b8ad9' } as const;
+    const game = await addGame({ icon, image: PNG });
+    expect(game.icon).toEqual(icon);
+    expect((await getSettings()).customGames[0]?.icon).toEqual(icon);
+    expect(await local.get('images')).toEqual({ [game.id]: PNG });
+    expect(JSON.stringify(await sync.get('settings'))).not.toContain('base64');
+  });
+
+  it('SET_CUSTOM_ICON replaces the icon and sets or removes the picture', async () => {
+    const game = await addGame();
+    const icon = { glyph: null, color: '#ff3d9a' };
+    const set = await okData(
+      handleCommand({ type: 'SET_CUSTOM_ICON', id: game.id, icon, image: PNG }),
+    );
+    expect(set.settings.customGames[0]?.icon).toEqual(icon);
+    expect(set.images).toEqual({ [game.id]: PNG });
+    const cleared = await okData(
+      handleCommand({ type: 'SET_CUSTOM_ICON', id: game.id, icon, image: null }),
+    );
+    expect(cleared.images).toEqual({});
+    expect(await getImages()).toEqual({});
+  });
+
+  it('SET_CUSTOM_ICON rejects unknown and catalog ids', async () => {
+    const icon = { glyph: 'star', color: '#123456' } as const;
+    for (const id of ['custom-nope-123', 'wordle']) {
+      expect(await handleCommand({ type: 'SET_CUSTOM_ICON', id, icon, image: PNG })).toMatchObject({
+        ok: false,
+        error: { code: 'unknown-game' },
+      });
+    }
+    expect(await getImages()).toEqual({});
+  });
+
+  it('removing a custom game deletes its picture', async () => {
+    const keep = await addGame({ image: PNG });
+    const gone = await addGame({ name: 'Golf', image: PNG2 });
+    await handleCommand({ type: 'REMOVE_DAILY', gameId: gone.id });
+    expect(await getImages()).toEqual({ [keep.id]: PNG });
+  });
+
+  it('DELETE_ALL_DATA removes pictures too', async () => {
+    await addGame({ image: PNG });
+    await handleCommand({ type: 'DELETE_ALL_DATA' });
+    expect(await getImages()).toEqual({});
+  });
+
+  it('round-trips pictures through EXPORT_DATA and IMPORT_DATA', async () => {
+    const game = await addGame({ icon: { glyph: 'cat', color: '#112233' }, image: PNG });
+    const { file } = await okData(handleCommand({ type: 'EXPORT_DATA' }));
+    expect(file.images).toEqual({ [game.id]: PNG });
+    await handleCommand({ type: 'DELETE_ALL_DATA' });
+    await okData(handleCommand({ type: 'IMPORT_DATA', file }));
+    expect(await getImages()).toEqual({ [game.id]: PNG });
+    expect((await getSettings()).customGames[0]?.icon).toEqual({ glyph: 'cat', color: '#112233' });
+  });
+
+  it('IMPORT_DATA drops invalid pictures and pictures of games not in the file', async () => {
+    const game = await addGame({ image: PNG });
+    const { file } = await okData(handleCommand({ type: 'EXPORT_DATA' }));
+    const other = 'custom-other-999999';
+    await okData(
+      handleCommand({
+        type: 'IMPORT_DATA',
+        file: { ...file, images: { [game.id]: 'javascript:alert(1)', [other]: PNG2 } },
+      }),
+    );
+    // The bad replacement is dropped (the stored picture stays); the orphan is not imported.
+    expect(await getImages()).toEqual({ [game.id]: PNG });
+  });
+
+  it('IMPORT_DATA of a file without the game drops its stored picture', async () => {
+    await addGame({ image: PNG });
+    await okData(
+      handleCommand({
+        type: 'IMPORT_DATA',
+        file: {
+          app: 'dillydaily',
+          exportVersion: 1,
+          exportedAt: 1,
+          settings: { dailies: ['wordle'], customGames: [], theme: 'midnight', onboarded: true },
+          results: [],
+          arcade: { high: 0, plays: 0 },
+        },
+      }),
+    );
+    expect(await getImages()).toEqual({});
   });
 });
 

@@ -55,7 +55,8 @@ describe('Stats and Vs', () => {
     const user = userEvent.setup();
     renderWithToasts(<PopupApp />);
     await user.click(await screen.findByRole('tab', { name: 'Stats' }));
-    expect(screen.getByLabelText('Game')).toHaveValue('wordle');
+    const chooser = screen.getByRole('radiogroup', { name: 'Game' });
+    expect(within(chooser).getByRole('radio', { name: 'Wordle' })).toBeChecked();
     const dist = screen.getByRole('list', { name: 'Wordle: number of games for each result' });
     const rows = within(dist).getAllByRole('listitem');
     expect(rows).toHaveLength(7); // 1..6 + X
@@ -65,6 +66,22 @@ describe('Stats and Vs', () => {
     const items = within(recent).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('3/6Captured automatically');
     expect(items[2]).toHaveTextContent('Failed (X/6)Marked by hand');
+  });
+
+  it('switches games from the icon chooser with the keyboard', async () => {
+    const user = userEvent.setup();
+    renderWithToasts(<PopupApp />);
+    await user.click(await screen.findByRole('tab', { name: 'Stats' }));
+    const chooser = screen.getByRole('radiogroup', { name: 'Game' });
+    expect(
+      within(chooser)
+        .getAllByRole('radio')
+        .map((r) => r.getAttribute('value')),
+    ).toEqual(['wordle', 'krillion']);
+    await user.click(within(chooser).getByRole('radio', { name: 'Wordle' }));
+    await user.keyboard('{ArrowRight}');
+    expect(within(chooser).getByRole('radio', { name: 'Krillion' })).toBeChecked();
+    expect(screen.getByRole('heading', { level: 2, name: 'Krillion' })).toBeInTheDocument();
   });
 
   it('compares with the published average and links the source safely', async () => {

@@ -1,17 +1,26 @@
 // The only module that knows storage keys.
 // sync:  settings = { dailies: string[] (ordered game ids), customGames: Game[], theme, onboarded }
-// local: results: Result[], profile: { playerId, createdAt }, arcade: { high, plays }
+// local: results: Result[], profile: { playerId, createdAt }, arcade: { high, plays },
+//        images: Record<customGameId, PNG data URL>
 //
 // Writes are read-modify-write, so two must never interleave. Only the background calls this
 // module, and it runs every call inside its serial write queue (background/queue.ts); extension
 // pages read through ./read.ts. Reads validate what they find, so corrupt storage never throws.
 
-import type { ArcadeStats, Better, Game, Profile, Result, Settings } from '../shared/types';
+import type {
+  ArcadeStats,
+  Better,
+  CustomIcon,
+  Game,
+  Profile,
+  Result,
+  Settings,
+} from '../shared/types';
 import { toSettings } from '../shared/validate';
 import { CATALOG } from '../lib/catalog';
 import { local, sync } from './storage';
 import { newId } from './schema';
-import { defaultSettings, readArcade, readResults } from './read';
+import { defaultSettings, readArcade, readImages, readResults } from './read';
 
 const CUSTOM_COLOR = '#8a8f98';
 // chrome.storage.sync.QUOTA_BYTES_PER_ITEM; Chrome counts the key plus the JSON value.
@@ -58,13 +67,18 @@ export function addDaily(id: string): Promise<Settings> {
   });
 }
 
-/** Removes a game from the list. A custom game is deleted outright (its results are kept). */
-export function removeDaily(id: string): Promise<Settings> {
-  return updateSettings((s) => ({
+/**
+ * Removes a game from the list. A custom game is deleted outright, with its picture (its results
+ * are kept).
+ */
+export async function removeDaily(id: string): Promise<Settings> {
+  const settings = await updateSettings((s) => ({
     ...s,
     dailies: s.dailies.filter((d) => d !== id),
     customGames: s.customGames.filter((g) => g.id !== id),
   }));
+  await deleteImage(id);
+  return settings;
 }
 
 /** @param dir  up (-1) moves toward the front of the list */
@@ -95,6 +109,7 @@ export interface NewCustomGame {
   name: string;
   url?: string;
   better?: Better;
+  icon?: CustomIcon;
 }
 
 /**
@@ -103,7 +118,12 @@ export interface NewCustomGame {
  * 'points' game scored by hand via markDone(id, { score }).
  * @returns `{ id: 'custom-<slug>-<rand>', custom: true, hosts: [], globalAvg: null, ... }`
  */
-export async function addCustomGame({ name, url = '', better }: NewCustomGame): Promise<Game> {
+export async function addCustomGame({
+  name,
+  url = '',
+  better,
+  icon,
+}: NewCustomGame): Promise<Game> {
   const cleanName = String(name ?? '')
     .trim()
     .slice(0, 40);
@@ -128,6 +148,7 @@ export async function addCustomGame({ name, url = '', better }: NewCustomGame): 
       : { kind: 'check', better: 'higher', max: null, failValue: null },
     globalAvg: null,
     custom: true,
+    ...(icon ? { icon: { glyph: icon.glyph, color: icon.color } } : {}),
   };
   await updateSettings((s) => ({
     ...s,
@@ -135,6 +156,66 @@ export async function addCustomGame({ name, url = '', better }: NewCustomGame): 
     dailies: [...s.dailies, game.id],
   }));
   return game;
+}
+
+/** Sets a custom game's icon; resolves to null when no custom game has that id. */
+export async function setCustomIcon(id: string, icon: CustomIcon): Promise<Settings | null> {
+  let found = false;
+  const settings = await updateSettings((s) => {
+    found = s.customGames.some((g) => g.id === id);
+    if (!found) return s;
+    const clean = { glyph: icon.glyph, color: icon.color };
+    return {
+      ...s,
+      customGames: s.customGames.map((g) => (g.id === id ? { ...g, icon: clean } : g)),
+    };
+  });
+  return found ? settings : null;
+}
+
+// ---- images (custom games' pictures; local, because the sync item holds only 8 KB) ----
+
+export function getImages(): Promise<Record<string, string>> {
+  return readImages();
+}
+
+async function updateImages(
+  fn: (images: Record<string, string>) => Record<string, string>,
+): Promise<Record<string, string>> {
+  const images = await getImages();
+  const next = fn(images);
+  if (next !== images) await local.set('images', next);
+  return next;
+}
+
+/** `image` must already be validated (isIconImage). */
+export function setImage(id: string, image: string): Promise<Record<string, string>> {
+  return updateImages((images) => ({ ...images, [id]: image }));
+}
+
+export function deleteImage(id: string): Promise<Record<string, string>> {
+  return updateImages((images) => {
+    if (!Object.hasOwn(images, id)) return images;
+    const { [id]: _gone, ...rest } = images;
+    return rest;
+  });
+}
+
+/**
+ * After an import: keeps pictures only for `ids` (the custom games now in settings), imported ones
+ * replacing stored ones.
+ */
+export function replaceImagesFor(
+  ids: ReadonlySet<string>,
+  incoming: Record<string, string>,
+): Promise<Record<string, string>> {
+  return updateImages((images) => {
+    const next: Record<string, string> = {};
+    for (const [id, image] of Object.entries({ ...images, ...incoming })) {
+      if (ids.has(id)) next[id] = image;
+    }
+    return next;
+  });
 }
 
 // ---- results ----

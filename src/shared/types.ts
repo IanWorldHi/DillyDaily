@@ -33,6 +33,44 @@ export interface Game {
   scoring: Scoring;
   globalAvg: GlobalAverage | null;
   custom?: true;
+  /** Custom games only: the badge drawn for the game (an uploaded picture, if any, wins). */
+  icon?: CustomIcon;
+}
+
+/** Built-in symbols a custom game can wear (drawn in src/ui/components/glyphs.tsx). */
+export const GLYPHS = [
+  'star',
+  'heart',
+  'bolt',
+  'music',
+  'ball',
+  'knight',
+  'puzzle',
+  'globe',
+  'book',
+  'film',
+  'flag',
+  'controller',
+  'crown',
+  'dice',
+  'leaf',
+  'rocket',
+  'brain',
+  'pencil',
+  'camera',
+  'pin',
+  'clock',
+  'trophy',
+  'cat',
+  'sparkle',
+] as const;
+export type GlyphId = (typeof GLYPHS)[number];
+
+export interface CustomIcon {
+  /** null shows the game's initials. */
+  glyph: GlyphId | null;
+  /** Badge colour, '#rrggbb'. */
+  color: string;
 }
 
 /** What a parser extracts from share text. */
@@ -100,4 +138,6 @@ export interface ExportFile {
   settings: Settings;
   results: Result[];
   arcade: ArcadeStats;
+  /** Custom games' pictures (PNG data URLs) by game id. Absent in files from older versions. */
+  images?: Record<string, string>;
 }

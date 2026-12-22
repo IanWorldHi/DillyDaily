@@ -4,7 +4,7 @@ import type { Snapshot } from '../../data/read';
 import { allClearedStreak } from '../../lib/streaks';
 import { Button } from '../components/Button';
 import { Panel } from '../components/Panel';
-import { dayKeysByGame, resultOn, trackedGames } from '../games';
+import { allGames, dayKeysByGame, resultOn, trackedGames } from '../games';
 import { DetailPanel } from '../hand/DetailPanel';
 import { Hand, handTabId, type HandCard } from '../hand/Hand';
 import { PasteBox } from '../hand/PasteBox';
@@ -96,7 +96,7 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
         results={results}
         todayKey={today}
       />
-      <PasteBox />
+      <PasteBox games={allGames(settings)} />
     </>
   );
 }

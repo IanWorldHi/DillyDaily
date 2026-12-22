@@ -14,13 +14,20 @@ export async function seed({
   settings = {},
   results = [],
   arcade,
-}: { settings?: Partial<Settings>; results?: Result[]; arcade?: ArcadeStats } = {}): Promise<void> {
+  images,
+}: {
+  settings?: Partial<Settings>;
+  results?: Result[];
+  arcade?: ArcadeStats;
+  images?: Record<string, string>;
+} = {}): Promise<void> {
   const backend = createMemoryBackend();
   __setBackend(backend);
   __resetSnapshotStore();
   await backend.set('sync', 'settings', { ...defaultSettings(), onboarded: true, ...settings });
   await backend.set('local', 'results', results);
   if (arcade) await backend.set('local', 'arcade', arcade);
+  if (images) await backend.set('local', 'images', images);
 }
 
 let n = 0;

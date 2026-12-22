@@ -81,16 +81,51 @@
   margin-top: 6px;
 }
 
-.dd-picker {
+/* Stats game chooser: one icon chip per game, wrapping onto a second row past ~8 games. */
+.dd-chooser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.dd-chooser__label {
+  margin-right: 2px;
+}
+
+.dd-chooser__chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 2.5px solid var(--dd-ink);
+  border-radius: 10px;
+  background: var(--dd-card);
+  box-shadow: 0 3px 0 var(--dd-ink);
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+.dd-chooser__chip:hover {
+  transform: translateY(-2px);
+}
+
+.dd-chooser__chip:has(input:checked) {
+  background: var(--dd-accent);
+  transform: translateY(-3px);
+  box-shadow: 0 5px 0 var(--dd-ink);
+}
+
+.dd-chooser__chip:has(input:focus-visible) {
+  outline: 3px solid var(--dd-focus);
+  outline-offset: 2px;
+}
+
+.dd-with-icon {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.dd-picker__select {
-  flex: 1;
-  cursor: pointer;
-  box-shadow: 0 3px 0 var(--dd-ink);
+  min-width: 0;
 }
 
 /* Distribution: one bar per result, value printed at the end of each bar. */

@@ -3,6 +3,7 @@ import type { DayKey, Game, Result } from '../../shared/types';
 import { currentStreak } from '../../lib/streaks';
 import { summarize } from '../../lib/stats';
 import { Button, ExternalButton } from '../components/Button';
+import { GameIcon } from '../components/GameIcon';
 import { Panel, StatTile } from '../components/Panel';
 import { useToast } from '../components/Toast';
 import { useComparison } from '../hooks/useComparison';
@@ -48,6 +49,7 @@ export function DetailPanel({ id, labelledBy, game, today, results, todayKey }: 
   return (
     <Panel id={id} role="tabpanel" aria-labelledby={labelledBy} className="dd-detail">
       <div className="dd-detail__head">
+        <GameIcon game={game} size={28} />
         <h2 className="dd-detail__name dd-display">{game.name}</h2>
         <span className={today ? 'dd-tag dd-tag--done' : 'dd-tag dd-tag--todo'}>
           {today ? 'CLEARED' : 'TO PLAY'}

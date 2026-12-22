@@ -2,6 +2,7 @@ import type { DayKey, Game, Result } from '../../shared/types';
 import type { Snapshot } from '../../data/read';
 import type { Verdict } from '../../lib/stats';
 import { isHttpUrl } from '../../shared/validate';
+import { GameIcon } from '../components/GameIcon';
 import { Panel } from '../components/Panel';
 import { useComparison } from '../hooks/useComparison';
 import { trackedGames } from '../games';
@@ -33,7 +34,10 @@ function VsCard({ game, results, today }: { game: Game; results: Result[]; today
   const comparison = useComparison(game, results, today);
   return (
     <Panel aria-label={game.name} className="dd-vs">
-      <h3 className="dd-display dd-panel-subtitle">{game.name}</h3>
+      <h3 className="dd-display dd-panel-subtitle dd-with-icon">
+        <GameIcon game={game} size={24} />
+        {game.name}
+      </h3>
       {!comparison ? (
         <p className="dd-hint">Loading…</p>
       ) : (

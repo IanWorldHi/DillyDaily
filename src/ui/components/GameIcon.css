@@ -1,0 +1,21 @@
+.dd-gicon {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: #1c1a16; /* art ink: stays black in every theme */
+  overflow: hidden;
+  vertical-align: middle;
+  line-height: 0;
+}
+
+.dd-gicon > svg,
+.dd-gicon > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dd-gicon > img {
+  object-fit: cover;
+}

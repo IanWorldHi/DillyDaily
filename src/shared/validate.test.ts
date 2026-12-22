@@ -2,15 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { LIMITS } from './messages';
 import type { Result, Settings } from './types';
 import {
+  isHexColor,
   isHttpUrl,
+  isIconImage,
   isShareCaptured,
   parseCommand,
   toArcade,
   toCustomGame,
+  toCustomIcon,
   toExportFile,
+  toImages,
   toResult,
   toSettings,
 } from './validate';
+
+const PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 const defaults: Settings = {
   dailies: ['wordle'],
@@ -51,6 +58,59 @@ describe('isHttpUrl', () => {
   ])('rejects %s', (v) => expect(isHttpUrl(v)).toBe(false));
   it('rejects overlong URLs', () => {
     expect(isHttpUrl(`https://a.com/${'x'.repeat(LIMITS.url)}`)).toBe(false);
+  });
+});
+
+describe('icons and images', () => {
+  it('accepts only #rrggbb colours', () => {
+    expect(isHexColor('#a1B2c3')).toBe(true);
+    for (const bad of ['#abc', 'red', '#12345g', '#1234567', 'url(x)', '#123456;x', 42]) {
+      expect(isHexColor(bad)).toBe(false);
+    }
+  });
+  it('accepts a known glyph or null, and rebuilds the icon', () => {
+    expect(toCustomIcon({ glyph: 'rocket', color: '#112233', extra: 1 })).toEqual({
+      glyph: 'rocket',
+      color: '#112233',
+    });
+    expect(toCustomIcon({ glyph: null, color: '#112233' })).toEqual({
+      glyph: null,
+      color: '#112233',
+    });
+    expect(toCustomIcon({ glyph: 'skull', color: '#112233' })).toBeNull();
+    expect(toCustomIcon({ glyph: 'star' })).toBeNull();
+    expect(toCustomIcon({ glyph: 'star', color: 'blue' })).toBeNull();
+    expect(toCustomIcon('star')).toBeNull();
+  });
+  it('accepts only base64 PNG data URLs within the size limit', () => {
+    expect(isIconImage(PNG)).toBe(true);
+    const tooLong = 'data:image/png;base64,' + 'A'.repeat(LIMITS.iconImage);
+    for (const bad of [
+      tooLong,
+      'data:image/jpeg;base64,AAAA',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'data:image/png,<svg onload=alert(1)>',
+      'data:image/png;base64,AAAA") url(https://evil.example',
+      'data:image/png;base64,',
+      'javascript:alert(1)',
+      'https://evil.example/a.png',
+      ' ' + PNG,
+      null,
+    ]) {
+      expect(isIconImage(bad)).toBe(false);
+    }
+  });
+  it('keeps only valid pictures of custom game ids', () => {
+    expect(
+      toImages({
+        'custom-a-1': PNG,
+        'custom-b-2': 'https://evil.example/a.png',
+        wordle: PNG,
+        'custom-c-3': 7,
+      }),
+    ).toEqual({ 'custom-a-1': PNG });
+    expect(toImages('x')).toEqual({});
+    expect(toImages(null)).toEqual({});
   });
 });
 
@@ -135,6 +195,58 @@ describe('parseCommand', () => {
     ).toBeNull();
     expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', better: 'sideways' })).toBeNull();
   });
+  it('validates ADD_CUSTOM_GAME icons and images', () => {
+    const icon = { glyph: 'star', color: '#ff0000' };
+    expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', icon, image: PNG })).toEqual({
+      type: 'ADD_CUSTOM_GAME',
+      name: 'X',
+      icon,
+      image: PNG,
+    });
+    expect(
+      parseCommand({
+        type: 'ADD_CUSTOM_GAME',
+        name: 'X',
+        icon: { glyph: 'nope', color: '#ff0000' },
+      }),
+    ).toBeNull();
+    expect(
+      parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', icon: { glyph: null, color: 'red' } }),
+    ).toBeNull();
+    for (const image of [
+      'javascript:alert(1)',
+      'https://x.example/a.png',
+      'data:image/gif;base64,R0',
+      null,
+    ]) {
+      expect(parseCommand({ type: 'ADD_CUSTOM_GAME', name: 'X', image })).toBeNull();
+    }
+  });
+  it('validates SET_CUSTOM_ICON', () => {
+    const icon = { glyph: null, color: '#00ff00' };
+    expect(parseCommand({ type: 'SET_CUSTOM_ICON', id: 'custom-x-1', icon, image: null })).toEqual({
+      type: 'SET_CUSTOM_ICON',
+      id: 'custom-x-1',
+      icon,
+      image: null,
+    });
+    expect(
+      parseCommand({ type: 'SET_CUSTOM_ICON', id: 'custom-x-1', icon, image: PNG }),
+    ).not.toBeNull();
+    expect(parseCommand({ type: 'SET_CUSTOM_ICON', id: 'custom-x-1', icon })).toBeNull();
+    expect(
+      parseCommand({ type: 'SET_CUSTOM_ICON', id: 'custom-x-1', icon, image: 'data:text/html,x' }),
+    ).toBeNull();
+    expect(parseCommand({ type: 'SET_CUSTOM_ICON', id: '../x', icon, image: null })).toBeNull();
+    expect(
+      parseCommand({
+        type: 'SET_CUSTOM_ICON',
+        id: 'custom-x-1',
+        icon: { color: '#zzzzzz', glyph: null },
+        image: null,
+      }),
+    ).toBeNull();
+  });
   it('validates SET_THEME and RECORD_ARCADE_RUN', () => {
     expect(parseCommand({ type: 'SET_THEME', theme: 'midnight' })).not.toBeNull();
     expect(parseCommand({ type: 'SET_THEME', theme: 'hacker' })).toBeNull();
@@ -167,6 +279,18 @@ describe('toCustomGame', () => {
     const clean = toCustomGame(game);
     expect(clean?.hosts).toEqual([]);
     expect(clean?.globalAvg).toBeNull();
+  });
+  it('keeps a valid icon and drops an invalid one without dropping the game', () => {
+    expect(toCustomGame({ ...game, icon: { glyph: 'cat', color: '#123456' } })?.icon).toEqual({
+      glyph: 'cat',
+      color: '#123456',
+    });
+    const bad = toCustomGame({ ...game, icon: { glyph: 'cat', color: 'javascript:1' } });
+    expect(bad).not.toBeNull();
+    expect(bad).not.toHaveProperty('icon');
+    expect(
+      toCustomGame({ ...game, icon: { glyph: '<svg>', color: '#123456' } }),
+    ).not.toHaveProperty('icon');
   });
   it('rejects catalog-looking ids and unsafe URLs', () => {
     expect(toCustomGame({ ...game, id: 'wordle' })).toBeNull();
@@ -225,6 +349,13 @@ describe('toExportFile', () => {
   };
   it('round-trips a valid export', () => {
     expect(toExportFile(file, defaults)).toEqual({ file, dropped: 0 });
+  });
+  it('keeps valid images and drops bad ones', () => {
+    const out = toExportFile(
+      { ...file, images: { 'custom-a-1': PNG, 'custom-b-2': 'javascript:alert(1)' } },
+      defaults,
+    );
+    expect(out?.file.images).toEqual({ 'custom-a-1': PNG });
   });
   it('drops and counts bad results', () => {
     const out = toExportFile({ ...file, results: [result, { id: 'x' }, 7] }, defaults);
