@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast';
 import { LIMITS } from '../../shared/messages';
 import { send } from '../api';
 import './views.css';
+import './arcade-view.css';
 
 // Loaded on first visit so the game code doesn't slow down opening the popup.
 const Arcade = lazy(() => import('../../arcade/Arcade'));
@@ -28,10 +29,10 @@ export function ArcadeView({ snapshot }: { snapshot: Snapshot }) {
   );
 
   return (
-    <div className="dd-arcade">
+    <div className="dd-arcade-view">
       <ErrorBoundary>
         <Suspense
-          fallback={<p className="dd-title-text dd-arcade__loading">Shuffling the deck…</p>}
+          fallback={<p className="dd-title-text dd-arcade-view__loading">Shuffling the deck…</p>}
         >
           <Arcade high={snapshot.arcade.high} onRunEnd={onRunEnd} />
         </Suspense>

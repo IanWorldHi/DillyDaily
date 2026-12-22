@@ -1,281 +1,575 @@
 import { describe, expect, it } from 'vitest';
+import { PHASE_SHIELD_S, findBoss, phaseFor, spawnBoss } from './boss';
+import { spawnEnemy } from './enemies';
 import {
-  CHIP_H,
-  DICE_ELEVATION,
-  DICE_SIZE,
-  HERO_W,
-  HERO_X,
+  BOMB_INVULN_S,
+  COMBO_HOLD_S,
+  FOCUS_SPEED,
+  GRAZE_POINTS,
+  GRAZE_R,
+  GRAZE_WILD,
+  HITBOX_R,
+  HIT_INVULN_S,
+  MAX_BULLETS,
+  MAX_BULLET_SPEED,
+  MAX_ENEMIES,
   MAX_FRAME_S,
-  MAX_SPEED,
+  MAX_PARTICLES,
+  MAX_PICKUPS,
+  MAX_POWER,
+  MAX_SHOTS,
   NO_INPUT,
-  START_SPEED,
-  TOKEN_BONUS,
+  PLAYER_MIN_Y,
+  PLAYER_SPEED,
+  RESTART_DELAY_S,
+  SAFE_SPAWN_R,
+  STEP_S,
+  TELEGRAPH_S,
+  WILD_MAX,
+  WORLD_W,
   canRestart,
   createGame,
+  dropPickup,
   endRun,
-  minGapPx,
   pause,
   resume,
   score,
-  speedAt,
   startRun,
   step,
+  take,
+  type Bullet,
+  type Enemy,
   type GameState,
   type Input,
-  type Thing,
 } from './engine';
+import { WALL_GAP, radial, wall } from './patterns';
+import { botInput } from './testing/bot';
+import { BANNER_S, difficultyOf, isBossWave, startWave } from './waves';
 
-const FRAME = 1000 / 60;
+const TICK_MS = STEP_S * 1000 + 1e-9;
+const FRAME_MS = 1000 / 60;
 
-function running(seed = 7): GameState {
-  return startRun(createGame(seed));
+function input(extra: Partial<Input> = {}): Input {
+  return { ...NO_INPUT, ...extra };
 }
 
-function thing(kind: Thing['kind'], x: number, extra: Partial<Thing> = {}): Thing {
-  if (kind === 'dice')
-    return { id: 900, kind, x, y: DICE_ELEVATION, w: DICE_SIZE, h: DICE_SIZE, size: 0, ...extra };
-  if (kind === 'token') return { id: 901, kind, x, y: 60, w: 16, h: 16, size: 0, ...extra };
-  return { id: 902, kind, x, y: 0, w: 26, h: 3 * CHIP_H, size: 3, ...extra };
-}
-
-/** A running game with only the given things on the table and no new spawns. */
-function arena(things: Thing[]): GameState {
-  const state = running();
-  state.things = things;
-  state.untilSpawn = Number.POSITIVE_INFINITY;
+/** A running game with no waves: only what the test puts on the table. */
+function arena(seed = 7): GameState {
+  const state = startRun(createGame(seed));
+  state.planN = 0;
+  state.waveStage = 'clear';
+  state.breather = Number.POSITIVE_INFINITY;
   return state;
 }
 
-function run(state: GameState, input: Input, frames: number): GameState {
-  for (let i = 0; i < frames; i++)
-    step(state, i === 0 ? input : { ...input, jumpPressed: false }, FRAME);
+function ticks(state: GameState, n: number, inp: Input = NO_INPUT): GameState {
+  for (let i = 0; i < n; i++) step(state, i === 0 ? inp : { ...inp, bomb: false }, TICK_MS);
   return state;
 }
 
-function peakJump(input: Input): { peak: number; landed: boolean } {
-  const state = arena([]);
-  let peak = 0;
-  step(state, input, FRAME);
-  for (let i = 0; i < 120; i++) {
-    step(state, { ...input, jumpPressed: false }, FRAME);
-    peak = Math.max(peak, state.hero.y);
+function seconds(s: number): number {
+  return Math.round(s / STEP_S);
+}
+
+/** Puts a bullet straight onto the table, bypassing the spawn rules. */
+function place(state: GameState, x: number, y: number, vx = 0, vy = 0, r = 4): Bullet {
+  const b = take(state.bullets)!;
+  Object.assign(b, {
+    x,
+    y,
+    vx,
+    vy,
+    r,
+    shape: 'chip',
+    tint: 0,
+    accel: 0,
+    curve: 0,
+    age: 0,
+    grazed: false,
+    aimed: false,
+  });
+  return b;
+}
+
+function enemies(state: GameState): Enemy[] {
+  return state.enemies.items.slice(0, state.enemies.n);
+}
+
+/** Plays with the dodging bot until `seconds` pass or the run ends; calls `each` every frame. */
+function botRun(seed: number, secs: number, each?: (state: GameState) => void): GameState {
+  const state = startRun(createGame(seed));
+  const inp = input();
+  for (let t = 0; t < secs && state.status === 'running'; t += 1 / 60) {
+    step(state, botInput(state, inp), FRAME_MS);
+    each?.(state);
   }
-  return { peak, landed: state.hero.y === 0 && state.hero.vy === 0 };
+  return state;
 }
 
-/** Simple autopilot: jumps chips, ducks dice, ignores tokens. */
-function botInput(state: GameState): Input {
-  const front = HERO_X + HERO_W;
-  const next = state.things
-    .filter((t) => t.kind !== 'token' && t.x + t.w > HERO_X)
-    .sort((a, b) => a.x - b.x)[0];
-  if (!next) return NO_INPUT;
-  const distance = next.x - front;
-  if (next.kind === 'dice')
-    return { jumpPressed: false, jumpHeld: false, duck: distance < state.speed * 0.2 };
-  const jump = distance < state.speed * 0.1 && state.hero.y === 0;
-  return { jumpPressed: jump, jumpHeld: state.hero.vy > 0, duck: false };
-}
+describe('runs', () => {
+  it('is deterministic for a seed and inputs', () => {
+    const a = botRun(42, 60);
+    const b = botRun(42, 60);
+    expect(score(a)).toBe(score(b));
+    expect(a.rng).toBe(b.rng);
+    expect([a.player.x, a.player.y, a.bullets.n, a.wave]).toEqual([
+      b.player.x,
+      b.player.y,
+      b.bullets.n,
+      b.wave,
+    ]);
+    const c = botRun(43, 60);
+    expect([score(c), c.rng]).not.toEqual([score(a), a.rng]);
+  });
 
-describe('createGame / startRun', () => {
-  it('starts ready and only moves once running', () => {
+  it('starts on the title, runs, and can restart only after a short delay', () => {
     const state = createGame(1);
     expect(state.status).toBe('ready');
-    step(state, NO_INPUT, 500);
-    expect(state.time).toBe(0);
-    startRun(state);
-    expect(state.status).toBe('running');
-    step(state, NO_INPUT, 50);
-    expect(state.time).toBeGreaterThan(0);
+    const running = startRun(state);
+    expect(running.status).toBe('running');
+    expect(running.wave).toBe(1);
+    endRun(running);
+    expect(running.status).toBe('over');
+    expect(canRestart(running)).toBe(false);
+    step(running, NO_INPUT, RESTART_DELAY_S * 1000 + 50);
+    for (let i = 0; i < 20; i++) step(running, NO_INPUT, 100);
+    expect(canRestart(running)).toBe(true);
+    const next = startRun(running);
+    expect(next).not.toBe(running);
+    expect([next.status, next.score, next.player.lives]).toEqual(['running', 0, 3]);
   });
 
-  it('waits a moment after game over before allowing a restart', () => {
-    const state = endRun(running());
-    expect(canRestart(state)).toBe(false);
-    expect(startRun(state)).toBe(state);
-    step(state, NO_INPUT, 100);
-    step(state, NO_INPUT, 100);
-    step(state, NO_INPUT, 100);
-    step(state, NO_INPUT, 100);
-    step(state, NO_INPUT, 100);
-    const next = startRun(state);
-    expect(next.status).toBe('running');
-    expect(next.time).toBe(0);
-    expect(score(next)).toBe(0);
-  });
-});
-
-describe('determinism', () => {
-  it('produces the same run for the same seed and inputs', () => {
-    const play = (): GameState => {
-      const state = running(1234);
-      for (let i = 0; i < 2000 && state.status === 'running'; i++)
-        step(state, botInput(state), FRAME);
-      return state;
-    };
-    const a = play();
-    const b = play();
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(score(a)).toBeGreaterThan(0);
+  it('pause halts time; resume continues', () => {
+    const state = startRun(createGame(3));
+    ticks(state, seconds(3));
+    const before = JSON.stringify([state.time, state.player, state.bullets.n, state.score]);
+    pause(state);
+    for (let i = 0; i < 300; i++) step(state, input({ moveX: 1 }), FRAME_MS);
+    expect(JSON.stringify([state.time, state.player, state.bullets.n, state.score])).toBe(before);
+    resume(state);
+    ticks(state, 12);
+    expect(state.time).toBeGreaterThan(3);
   });
 
-  it('differs for different seeds', () => {
-    const layout = (seed: number): string => {
-      const state = running(seed);
-      for (let i = 0; i < 60 * 20 && state.status === 'running'; i++)
-        step(state, botInput(state), FRAME);
-      return JSON.stringify(state.things);
-    };
-    expect(layout(1)).not.toBe(layout(2));
-  });
-});
-
-describe('jumping', () => {
-  it('lands back on the ground', () => {
-    const { peak, landed } = peakJump({ jumpPressed: true, jumpHeld: true, duck: false });
-    expect(peak).toBeGreaterThan(90);
-    expect(landed).toBe(true);
+  it('clamps a huge frame to MAX_FRAME_S', () => {
+    const state = arena();
+    step(state, NO_INPUT, 60_000);
+    expect(state.time).toBeLessThanOrEqual(MAX_FRAME_S + 1e-9);
+    expect(state.time).toBeGreaterThan(MAX_FRAME_S - 2 * STEP_S);
   });
 
-  it('jumps higher while the key is held', () => {
-    const held = peakJump({ jumpPressed: true, jumpHeld: true, duck: false }).peak;
-    const tap = peakJump({ jumpPressed: true, jumpHeld: false, duck: false });
-    expect(tap.landed).toBe(true);
-    expect(tap.peak).toBeGreaterThan(6 * CHIP_H);
-    expect(held).toBeGreaterThan(tap.peak * 1.5);
-  });
-
-  it('buffers a press made just before landing', () => {
-    const state = arena([]);
-    step(state, { jumpPressed: true, jumpHeld: false, duck: false }, FRAME);
-    while (state.hero.vy > 0 || state.hero.y > 8) step(state, NO_INPUT, 1000 / 120);
-    step(state, { jumpPressed: true, jumpHeld: false, duck: false }, 1000 / 120);
-    run(state, NO_INPUT, 3);
-    expect(state.hero.vy).toBeGreaterThan(0);
-  });
-
-  it('falls faster when ducking in the air', () => {
-    const fall = (duck: boolean): number => {
-      const state = arena([]);
-      step(state, { jumpPressed: true, jumpHeld: true, duck: false }, FRAME);
-      let frames = 0;
-      do {
-        step(state, { jumpPressed: false, jumpHeld: false, duck }, FRAME);
-        frames++;
-      } while (state.hero.y > 0);
-      return frames;
-    };
-    expect(fall(true)).toBeLessThan(fall(false));
-  });
-});
-
-describe('collisions', () => {
-  it('ends the run when the hero runs into chips', () => {
-    const state = arena([thing('chips', HERO_X + 60)]);
-    run(state, NO_INPUT, 60);
-    expect(state.status).toBe('over');
-  });
-
-  it('jumping clears a chip stack', () => {
-    const state = arena([thing('chips', HERO_X + HERO_W + 20, { size: 5, h: 5 * CHIP_H })]);
-    run(state, { jumpPressed: true, jumpHeld: true, duck: false }, 60);
-    expect(state.status).toBe('running');
-  });
-
-  it('dice hit a standing hero but pass over a ducking one', () => {
-    const standing = arena([thing('dice', HERO_X + 60)]);
-    run(standing, NO_INPUT, 60);
-    expect(standing.status).toBe('over');
-
-    const ducking = arena([thing('dice', HERO_X + 60)]);
-    run(ducking, { jumpPressed: false, jumpHeld: false, duck: true }, 60);
-    expect(ducking.status).toBe('running');
-    expect(ducking.hero.ducking).toBe(true);
-  });
-
-  it('collects tokens for a bonus', () => {
-    const state = arena([thing('token', HERO_X + 60, { y: 20 })]);
-    const before = state.distance;
-    run(state, NO_INPUT, 30);
-    expect(state.status).toBe('running');
-    expect(state.things).toHaveLength(0);
-    expect(score(state)).toBe(Math.floor(state.distance / 10) + TOKEN_BONUS);
-    expect(state.distance).toBeGreaterThan(before);
-    expect(state.lastPickup).toBeGreaterThan(0);
-  });
-});
-
-describe('speed', () => {
-  it('ramps up smoothly and caps', () => {
-    expect(speedAt(0)).toBe(START_SPEED);
-    let prev = START_SPEED;
-    for (let t = 0; t < 200; t += 0.5) {
-      const s = speedAt(t);
-      expect(s).toBeGreaterThanOrEqual(prev);
-      expect(s - prev).toBeLessThan(5);
-      prev = s;
+  it('an idle player dies within 30 s but scores (keeps the e2e test fast)', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const state = startRun(createGame(seed));
+      let t = 0;
+      while (state.status === 'running' && t < 30) {
+        step(state, NO_INPUT, FRAME_MS);
+        t += 1 / 60;
+      }
+      expect(state.status).toBe('over');
+      expect(score(state)).toBeGreaterThan(0);
     }
-    expect(speedAt(1000)).toBe(MAX_SPEED);
   });
 
-  it('speeds up during a run', () => {
-    const state = arena([]);
-    run(state, NO_INPUT, 600);
-    expect(state.speed).toBeGreaterThan(START_SPEED);
+  it('survives long bot runs on several seeds with bounded pools and sane state', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let lastScore = 0;
+      let maxBullets = 0;
+      const state = botRun(seed, 180, (s) => {
+        maxBullets = Math.max(maxBullets, s.bullets.n);
+        expect(s.score).toBeGreaterThanOrEqual(lastScore);
+        lastScore = s.score;
+        expect(s.events.length).toBeLessThan(50);
+      });
+      expect(maxBullets).toBeLessThanOrEqual(MAX_BULLETS);
+      expect(state.shots.n).toBeLessThanOrEqual(MAX_SHOTS);
+      expect(state.enemies.n).toBeLessThanOrEqual(MAX_ENEMIES);
+      expect(state.pickups.n).toBeLessThanOrEqual(MAX_PICKUPS);
+      expect(state.particles.n).toBeLessThanOrEqual(MAX_PARTICLES);
+      expect(Number.isFinite(state.score)).toBe(true);
+      for (const b of state.bullets.items.slice(0, state.bullets.n))
+        expect(Number.isFinite(b.x + b.y + b.vx + b.vy)).toBe(true);
+      expect(Number.isFinite(state.player.x + state.player.y)).toBe(true);
+      // A decent (bot) player gets through the opening waves.
+      expect(state.wave).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('reaches the first boss in roughly 60-90 s for a decent player', () => {
+    for (const seed of [1, 2, 3]) {
+      let bossAt = -1;
+      let t = 0;
+      botRun(seed, 120, (s) => {
+        t += 1 / 60;
+        if (bossAt < 0 && s.events.includes('boss')) bossAt = t;
+      });
+      expect(bossAt).toBeGreaterThan(55);
+      expect(bossAt).toBeLessThan(95);
+    }
+  });
+});
+
+describe('player', () => {
+  it('moves at full speed, slower in focus, and normalises diagonals', () => {
+    const state = arena();
+    const x0 = state.player.x;
+    ticks(state, seconds(0.5), input({ moveX: 1 }));
+    expect(state.player.x - x0).toBeCloseTo(PLAYER_SPEED * 0.5, 0);
+    const x1 = state.player.x;
+    ticks(state, seconds(0.5), input({ moveX: -1, focus: true }));
+    expect(x1 - state.player.x).toBeCloseTo(FOCUS_SPEED * 0.5, 0);
+    expect(state.player.focus).toBe(true);
+
+    const diag = arena();
+    const [dx0, dy0] = [diag.player.x, diag.player.y];
+    ticks(diag, seconds(0.3), input({ moveX: 1, moveY: -1 }));
+    const moved = Math.hypot(diag.player.x - dx0, diag.player.y - dy0);
+    expect(moved).toBeCloseTo(PLAYER_SPEED * 0.3, 0);
+  });
+
+  it('stays on the lower table', () => {
+    const state = arena();
+    ticks(state, seconds(4), input({ moveX: -1, moveY: -1 }));
+    expect(state.player.y).toBe(PLAYER_MIN_Y);
+    expect(state.player.x).toBeGreaterThan(0);
+  });
+
+  it('eases towards a pointer target without exceeding its speed cap', () => {
+    const state = arena();
+    const start = state.player.x;
+    const target = input({ pointer: true, targetX: start + 100, targetY: state.player.y });
+    ticks(state, 1, target);
+    const first = state.player.x - start;
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThanOrEqual(PLAYER_SPEED * 1.6 * STEP_S + 1e-6);
+    ticks(state, seconds(2), target);
+    expect(state.player.x).toBeCloseTo(start + 100, 0);
+  });
+
+  it('fires more barrels with each power level and a tighter stream in focus', () => {
+    const volley = (power: number, focus: boolean): number => {
+      const state = arena();
+      state.player.power = power;
+      ticks(state, 1, input({ focus }));
+      return state.shots.n;
+    };
+    expect([1, 2, 3, 4].map((p) => volley(p, false))).toEqual([2, 4, 6, 8]);
+    expect([1, 2, 3, 4].map((p) => volley(p, true))).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe('hits, grazes and the Wild Card', () => {
+  it('has a tiny hitbox: a bullet over the sprite but outside the hitbox only grazes', () => {
+    const state = arena();
+    const p = state.player;
+    // 6 px from the centre is well inside the 18 px wide card sprite.
+    const b = place(state, p.x + 6, p.y, 0, 0, 2);
+    expect(6).toBeGreaterThan(HITBOX_R + b.r * 0.75);
+    ticks(state, 3);
+    expect(p.lives).toBe(3);
+    expect(state.grazes).toBe(1);
+
+    place(state, p.x + 1, p.y, 0, 0, 2);
+    ticks(state, 1);
+    expect(p.lives).toBe(2);
+  });
+
+  it('scores a graze once per bullet and fills WILD', () => {
+    const state = arena();
+    const p = state.player;
+    // A bullet passing GRAZE_R / 2 to the side of the hitbox.
+    place(state, p.x + GRAZE_R / 2 + 4, p.y - 60, 0, 120, 4);
+    ticks(state, seconds(1.2));
+    expect(state.grazes).toBe(1);
+    expect(state.score).toBe(GRAZE_POINTS);
+    expect(state.wild).toBe(GRAZE_WILD);
+    expect(p.lives).toBe(3);
+  });
+
+  it('a hit costs a heart, a power level and the combo, then grants i-frames', () => {
+    const state = arena();
+    const p = state.player;
+    p.power = 3;
+    state.combo = 4;
+    place(state, p.x, p.y);
+    ticks(state, 1);
+    expect([p.lives, p.power, state.combo]).toEqual([2, 2, 1]);
+    expect(p.invuln).toBeCloseTo(HIT_INVULN_S, 1);
+    expect(state.events).toContain('hit');
+
+    // During i-frames another bullet passes through.
+    ticks(state, seconds(0.5));
+    place(state, p.x, p.y);
+    ticks(state, 2);
+    expect(p.lives).toBe(2);
+    state.bullets.n = 0;
+
+    // After them, it lands; the third hit ends the run.
+    ticks(state, seconds(HIT_INVULN_S));
+    place(state, p.x, p.y);
+    ticks(state, 1);
+    expect(p.lives).toBe(1);
+    state.bullets.n = 0;
+    ticks(state, seconds(HIT_INVULN_S + 0.2));
+    place(state, p.x, p.y);
+    ticks(state, 1);
+    expect(p.lives).toBe(0);
+    expect(state.status).toBe('over');
+    expect(state.events).toContain('over');
+  });
+
+  it('power never drops below 1', () => {
+    const state = arena();
+    place(state, state.player.x, state.player.y);
+    ticks(state, 1);
+    expect(state.player.power).toBe(1);
+  });
+
+  it('collecting a power card raises the shot level up to 4, then pays a bonus', () => {
+    const state = arena();
+    const p = state.player;
+    for (let level = 2; level <= MAX_POWER; level++) {
+      dropPickup(state, 'power', p.x, p.y - 4, 0, 0, false, 1000);
+      ticks(state, 2);
+      expect(p.power).toBe(level);
+    }
+    const before = state.score;
+    dropPickup(state, 'power', p.x, p.y - 4, 0, 0, false, 1000);
+    ticks(state, 2);
+    expect(p.power).toBe(MAX_POWER);
+    expect(state.score).toBe(before + 1000);
+  });
+
+  it('the Wild Card clears every bullet into chips and grants invulnerability', () => {
+    const state = arena();
+    const p = state.player;
+    for (let i = 0; i < 40; i++) place(state, 20 + i * 7, 40 + (i % 5) * 30, 0, 10);
+    ticks(state, 1, input({ bomb: true }));
+    expect(state.bullets.n).toBe(40); // not full yet: nothing happens
+    expect(state.bomb.active).toBe(false);
+
+    state.wild = WILD_MAX;
+    ticks(state, 1, input({ bomb: true }));
+    expect(state.events).toContain('bomb');
+    expect(state.wild).toBe(0);
+    expect(p.invuln).toBeGreaterThan(BOMB_INVULN_S - 0.1);
+    ticks(state, seconds(1));
+    expect(state.bullets.n).toBe(0);
+    // The converted chips fly to the player and pay out.
+    expect(state.pickups.n + state.score).toBeGreaterThan(0);
+    ticks(state, seconds(2));
+    expect(state.score).toBeGreaterThan(0);
+  });
+
+  it('chips drift down normally and are pulled in while focusing', () => {
+    const state = arena();
+    const p = state.player;
+    dropPickup(state, 'chip', p.x + 80, p.y - 80, 0, 0, false, 50);
+    ticks(state, seconds(0.5));
+    expect(state.score).toBe(0);
+    ticks(state, seconds(1.5), input({ focus: true }));
+    expect(state.score).toBe(50);
+  });
+});
+
+describe('combo', () => {
+  function killSpade(state: GameState): void {
+    const e = spawnEnemy(state, 'spade', 'column', state.player.x, 160, state.player.x, 160, 0)!;
+    e.hp = 0.5;
+    const kills = state.kills;
+    for (let i = 0; i < 120 && state.kills === kills; i++) ticks(state, 1);
+  }
+
+  it('rises with kills, multiplies points, and decays without kills', () => {
+    const state = arena();
+    for (let i = 0; i < 8; i++) killSpade(state);
+    expect(state.kills).toBe(8);
+    expect(Math.floor(state.combo)).toBe(3);
+    const before = state.score;
+    killSpade(state);
+    expect(state.score - before).toBeGreaterThanOrEqual(100 * 3);
+    ticks(state, seconds(COMBO_HOLD_S - 0.5));
+    expect(Math.floor(state.combo)).toBeGreaterThanOrEqual(3);
+    ticks(state, seconds(4));
+    expect(state.combo).toBe(1);
+    expect(state.maxCombo).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('waves and The Dealer', () => {
+  function planned(wave: number): { enemies: number; kinds: Set<string> } {
+    const state = startRun(createGame(11));
+    startWave(state, wave);
+    const kinds = new Set<string>();
+    let total = 0;
+    for (const g of state.plan.slice(0, state.planN)) {
+      total += g.count;
+      kinds.add(g.kind);
+    }
+    return { enemies: total, kinds };
+  }
+
+  it('escalates: more enemies and more suits as waves go on', () => {
+    expect(difficultyOf(1)).toBe(0);
+    expect(difficultyOf(3)).toBe(2);
+    expect(difficultyOf(5)).toBe(3);
+    const w1 = planned(1);
+    const w3 = planned(3);
+    const w6 = planned(6);
+    const w11 = planned(11);
+    expect(w3.enemies).toBeGreaterThan(w1.enemies);
+    expect(w6.enemies).toBeGreaterThan(w3.enemies);
+    expect(w11.enemies).toBeGreaterThanOrEqual(w6.enemies);
+    expect(w1.kinds.has('club')).toBe(false);
+    expect(w3.kinds.has('club')).toBe(true);
+  });
+
+  it('every fourth wave is The Dealer', () => {
+    expect([1, 2, 3, 4, 8, 9].map(isBossWave)).toEqual([false, false, false, true, true, false]);
+    const state = startRun(createGame(5));
+    startWave(state, 4);
+    ticks(state, seconds(BANNER_S + 0.1));
+    expect(findBoss(state)).not.toBeNull();
+  });
+
+  it('changes phase at the HP thresholds, clearing bullets into chips', () => {
+    expect([phaseFor(100, 100), phaseFor(66, 100), phaseFor(33, 100)]).toEqual([0, 1, 2]);
+    const state = arena();
+    const boss = spawnBoss(state)!;
+    ticks(state, seconds(3));
+    expect(boss.mode).toBe(1);
+    expect(boss.phase).toBe(0);
+    for (let i = 0; i < 20; i++) place(state, 20 + i * 14, 200, 0, 5);
+    boss.hp = boss.maxHp * 0.6;
+    ticks(state, 1);
+    expect(boss.phase).toBe(1);
+    expect(state.events).toContain('phase');
+    expect(boss.shield).toBeGreaterThan(PHASE_SHIELD_S - 0.1);
+    expect(state.bullets.n).toBe(0);
+    expect(state.pickups.n).toBeGreaterThanOrEqual(20);
+    boss.hp = boss.maxHp * 0.2;
+    ticks(state, 1);
+    expect(boss.phase).toBe(2);
+  });
+
+  it('beating The Dealer loops the game harder and restores a heart', () => {
+    const state = arena();
+    state.player.lives = 2;
+    const boss = spawnBoss(state)!;
+    const firstHp = boss.maxHp;
+    ticks(state, seconds(3));
+    boss.phase = 2;
+    boss.hp = 0.5;
+    ticks(state, seconds(0.5));
+    expect(findBoss(state)).toBeNull();
+    expect(state.loop).toBe(1);
+    expect(state.player.lives).toBe(3);
+    expect(state.score).toBeGreaterThanOrEqual(5000);
+    const next = spawnBoss(state)!;
+    expect(next.maxHp).toBeGreaterThan(firstHp);
   });
 });
 
 describe('fairness', () => {
-  it('keeps every gap reactable and a simple bot survives a long run at all speeds', () => {
-    for (const seed of [1, 99, 4242]) {
-      const state = running(seed);
-      const frames = 60 * 150;
-      for (let i = 0; i < frames; i++) {
-        step(state, botInput(state), FRAME);
-        const ahead = state.things
-          .filter((t) => t.kind !== 'token' && t.x + t.w > HERO_X)
-          .sort((a, b) => a.x - b.x);
-        for (let j = 1; j < ahead.length; j++) {
-          const gap = ahead[j]!.x - (ahead[j - 1]!.x + ahead[j - 1]!.w);
-          expect(gap).toBeGreaterThanOrEqual(minGapPx(state.speed));
+  it('telegraphs every aimed attack before it fires', () => {
+    for (const seed of [1, 2, 3]) {
+      // Per enemy slot: when its current telegraph started and when it last ended.
+      const warnStart = new Map<Enemy, number>();
+      const lastWarn = new Map<Enemy, { from: number; to: number }>();
+      let aimedSeen = 0;
+      const state = startRun(createGame(seed));
+      const inp = input();
+      while (state.time < 120 && state.status === 'running') {
+        step(state, botInput(state, inp), TICK_MS);
+        for (const e of enemies(state)) {
+          if (e.warn > 0 && !warnStart.has(e)) warnStart.set(e, state.time);
+          if (e.warn <= 0 && warnStart.has(e)) {
+            lastWarn.set(e, { from: warnStart.get(e)!, to: state.time });
+            warnStart.delete(e);
+          }
         }
-        if (state.status !== 'running') break;
+        for (const b of state.bullets.items.slice(0, state.bullets.n)) {
+          if (!b.aimed || b.age > STEP_S * 1.5) continue;
+          // Some enemy right by the new bullet must have just finished a full telegraph. (Skipped
+          // when the shooter was destroyed in the same tick.)
+          const nearby = enemies(state).filter((e) => Math.hypot(e.x - b.x, e.y - b.y) < 45);
+          if (nearby.length === 0) continue;
+          aimedSeen++;
+          const telegraphed = nearby.some((e) => {
+            const w = lastWarn.get(e);
+            return !!w && w.to - w.from >= TELEGRAPH_S - 0.05 && state.time - w.to < 0.8;
+          });
+          expect(telegraphed).toBe(true);
+        }
       }
-      expect(state.status, `seed ${seed} died at ${state.time.toFixed(1)}s`).toBe('running');
-      expect(state.speed).toBe(MAX_SPEED);
+      expect(aimedSeen).toBeGreaterThan(10);
     }
   });
-});
 
-describe('time', () => {
-  it('pause halts time and resume continues', () => {
-    const state = run(running(), NO_INPUT, 10);
-    const t = state.time;
-    pause(state);
-    run(state, NO_INPUT, 60);
-    expect(state.time).toBe(t);
-    resume(state);
-    run(state, NO_INPUT, 1);
-    expect(state.time).toBeGreaterThan(t);
+  it('never spawns bullets or enemies on top of the player', () => {
+    for (const seed of [1, 2, 3]) {
+      const seen = new Set<Enemy>();
+      botRun(seed, 120, (state) => {
+        const p = state.player;
+        for (const b of state.bullets.items.slice(0, state.bullets.n)) {
+          if (b.age > 1 / 60 + 1e-9) continue;
+          const travelled = (MAX_BULLET_SPEED + PLAYER_SPEED * 1.6) / 60;
+          expect(Math.hypot(b.x - p.x, b.y - p.y)).toBeGreaterThan(SAFE_SPAWN_R - travelled);
+        }
+        for (const e of enemies(state)) {
+          if (seen.has(e) && e.age > 0.05) continue;
+          seen.add(e);
+          if (e.age <= 1 / 60 + 1e-9) expect(e.y).toBeLessThan(PLAYER_MIN_Y - 40);
+        }
+      });
+    }
   });
 
-  it('clamps a huge frame so a stalled tab does not teleport the run', () => {
-    const state = arena([]);
-    step(state, NO_INPUT, 10_000);
-    expect(state.time).toBeLessThanOrEqual(MAX_FRAME_S + 1e-9);
+  it('refuses to fire a bullet inside the safe radius', () => {
+    const state = arena();
+    const p = state.player;
+    radial(state, p.x, p.y - SAFE_SPAWN_R + 5, 16, 0, 80, 'chip', 0, 4);
+    expect(state.bullets.n).toBe(0);
+    radial(state, p.x, p.y - SAFE_SPAWN_R - 5, 16, 0, 80, 'chip', 0, 4);
+    expect(state.bullets.n).toBe(16);
   });
 
-  it('runs fixed ticks and carries the remainder', () => {
-    const state = arena([]);
-    for (let i = 0; i < 10; i++) step(state, NO_INPUT, 4);
-    expect(state.time).toBeCloseTo(4 / 120, 9);
-    expect(state.acc).toBeGreaterThan(0);
+  it('caps bullet speed and the bullet count', () => {
+    const state = arena();
+    radial(state, WORLD_W / 2, 40, 8, 0, 9999, 'chip', 0, 4);
+    for (const b of state.bullets.items.slice(0, state.bullets.n))
+      expect(Math.hypot(b.vx, b.vy)).toBeLessThanOrEqual(MAX_BULLET_SPEED + 1e-6);
+    for (let i = 0; i < 100; i++) radial(state, WORLD_W / 2, 40, 12, i, 50, 'chip', 0, 4);
+    expect(state.bullets.n).toBe(MAX_BULLETS);
   });
 
-  it('ends a run early on request', () => {
-    const state = run(running(), NO_INPUT, 30);
-    endRun(state);
-    expect(state.status).toBe('over');
-    expect(score(state)).toBeGreaterThan(0);
+  it('every card wall leaves a gap the ship fits through', () => {
+    for (const gapX of [0, 60, WORLD_W / 2, 290, WORLD_W]) {
+      const state = arena();
+      state.player.y = 360;
+      const center = wall(state, 120, gapX, 60, 0, 5.5);
+      const xs = state.bullets.items
+        .slice(0, state.bullets.n)
+        .map((b) => b.x)
+        .sort((a, b) => a - b);
+      let widest = 0;
+      for (let i = 1; i < xs.length; i++) widest = Math.max(widest, xs[i]! - xs[i - 1]!);
+      widest = Math.max(widest, xs[0]!, WORLD_W - xs[xs.length - 1]!);
+      expect(widest - 2 * 5.5).toBeGreaterThanOrEqual(WALL_GAP - 1);
+      expect(center).toBeGreaterThan(WALL_GAP / 2);
+      expect(center).toBeLessThan(WORLD_W - WALL_GAP / 2);
+    }
+  });
+
+  it('keeps the first 20 seconds gentle', () => {
+    let peak = 0;
+    const state = startRun(createGame(9));
+    const inp = input();
+    for (let t = 0; t < 20; t += 1 / 60) {
+      step(state, botInput(state, inp), FRAME_MS);
+      peak = Math.max(peak, state.bullets.n);
+    }
+    expect(state.wave).toBe(1);
+    expect(peak).toBeLessThan(60);
   });
 });

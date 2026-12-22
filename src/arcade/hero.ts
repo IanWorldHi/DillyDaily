@@ -1,130 +1,134 @@
 import type { Palette } from './render';
 
 export interface HeroPose {
-  ducking: boolean;
-  airborne: boolean;
-  /** Distance run, drives the leg cycle. */
-  stride: number;
-  /** Run is over: the hero looks dazed. */
-  dazed: boolean;
+  /** Bank angle in radians (from horizontal speed). */
+  bank: number;
+  /** Seconds, drives the thruster flicker and the orbiting chips (0 when motion is reduced). */
+  time: number;
+  /** Shot level 1-4: one orbiting chip per level above 1. */
+  power: number;
+  focus: boolean;
 }
 
+export const HERO_W = 18;
+export const HERO_H = 24;
+
 /**
- * The hero: the "DD" card on stubby legs. Kept in one function so a future mascot can replace it.
- * (x, top) is the top-left of the body box; w/h match the engine's hitbox.
+ * The player's ship: the "DD" card flying face-down, with a chip-flame thruster. Kept in one
+ * function so a future mascot can replace it. (cx, cy) is the centre, which is also the hitbox.
  */
 export function drawHero(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  top: number,
-  w: number,
-  h: number,
+  cx: number,
+  cy: number,
   pose: HeroPose,
   pal: Palette,
 ): void {
-  const legH = pose.ducking ? 4 : 7;
-  const bodyH = h - legH;
-  drawLegs(ctx, x, top + bodyH, w, legH, pose, pal);
+  drawOrbit(ctx, cx, cy, pose, pal);
 
-  ctx.lineWidth = 3;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(pose.bank);
+
+  // Thruster: a flickering flame under the card.
+  const flick = 1 + Math.sin(pose.time * 40) * 0.18;
+  ctx.fillStyle = pal.chip2;
   ctx.strokeStyle = pal.ink;
-  ctx.fillStyle = pal.back;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(x, top, w, bodyH, 5);
+  ctx.moveTo(-5, HERO_H / 2 - 2);
+  ctx.quadraticCurveTo(0, HERO_H / 2 + 14 * flick, 5, HERO_H / 2 - 2);
+  ctx.closePath();
   ctx.fill();
-  drawLattice(ctx, x, top, w, bodyH, pal);
-  // The lattice replaced the current path (save/restore does not keep paths), so trace it again.
-  ctx.beginPath();
-  ctx.roundRect(x, top, w, bodyH, 5);
   ctx.stroke();
+  ctx.fillStyle = pal.accent;
+  ctx.beginPath();
+  ctx.moveTo(-2.5, HERO_H / 2 - 1);
+  ctx.quadraticCurveTo(0, HERO_H / 2 + 7 * flick, 2.5, HERO_H / 2 - 1);
+  ctx.closePath();
+  ctx.fill();
 
-  drawFace(ctx, x + w / 2 + 1, top + bodyH / 2, Math.min(w, bodyH) * 0.36, pose, pal);
-}
+  // Little wings: two chips riveted to the card's sides.
+  ctx.fillStyle = pal.accent;
+  ctx.lineWidth = 2;
+  for (let side = -1; side <= 1; side += 2) {
+    ctx.beginPath();
+    ctx.moveTo(side * (HERO_W / 2 - 1), -2);
+    ctx.lineTo(side * (HERO_W / 2 + 7), 8);
+    ctx.lineTo(side * (HERO_W / 2 - 1), 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
 
-function drawLattice(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  pal: Palette,
-): void {
+  // Card body: the DD card back.
+  const x = -HERO_W / 2;
+  const y = -HERO_H / 2;
+  ctx.fillStyle = pal.back;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, HERO_W, HERO_H, 4);
+  ctx.fill();
   ctx.save();
   ctx.clip();
   ctx.strokeStyle = pal.backLine;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  for (let d = -h; d < w + h; d += 7) {
+  for (let d = -HERO_H; d < HERO_W + HERO_H; d += 6) {
     ctx.moveTo(x + d, y);
-    ctx.lineTo(x + d + h, y + h);
-    ctx.moveTo(x + d + h, y);
-    ctx.lineTo(x + d, y + h);
+    ctx.lineTo(x + d + HERO_H, y + HERO_H);
+    ctx.moveTo(x + d + HERO_H, y);
+    ctx.lineTo(x + d, y + HERO_H);
   }
   ctx.stroke();
   ctx.restore();
+  ctx.strokeStyle = pal.ink;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, HERO_W, HERO_H, 4);
+  ctx.stroke();
+
+  // Face window with two eyes looking up the table.
+  ctx.fillStyle = pal.card;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 6.5, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = pal.ink;
+  for (let ex = -2.5; ex <= 2.5; ex += 5) {
+    ctx.beginPath();
+    ctx.ellipse(ex, pose.focus ? -2 : -3, 1.2, pose.focus ? 0.9 : 1.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
-function drawFace(
+/** Orbiting option chips show the shot level at a glance. */
+function drawOrbit(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  r: number,
   pose: HeroPose,
   pal: Palette,
 ): void {
-  ctx.fillStyle = pal.card;
+  const n = Math.max(0, Math.min(3, pose.power - 1));
+  if (n === 0) return;
+  const radius = pose.focus ? 13 : 19;
+  ctx.lineWidth = 1.5;
   ctx.strokeStyle = pal.ink;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, r * 1.35, r, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  const eyeY = cy - r * 0.1;
-  for (const ex of [cx - r * 0.5, cx + r * 0.55]) {
-    if (pose.dazed) {
-      ctx.beginPath();
-      ctx.moveTo(ex - 2, eyeY - 2);
-      ctx.lineTo(ex + 2, eyeY + 2);
-      ctx.moveTo(ex + 2, eyeY - 2);
-      ctx.lineTo(ex - 2, eyeY + 2);
-      ctx.stroke();
-      continue;
-    }
-    ctx.fillStyle = pal.ink;
+  for (let i = 0; i < n; i++) {
+    const a = pose.time * 3 + (i * Math.PI * 2) / n;
+    const ox = cx + Math.cos(a) * radius;
+    const oy = cy + 4 + Math.sin(a) * radius * 0.45;
+    ctx.fillStyle = pal.chip1;
     ctx.beginPath();
-    ctx.ellipse(ex + 1, eyeY, 1.8, pose.ducking ? 1.4 : 2.6, 0, 0, Math.PI * 2);
+    ctx.arc(ox, oy, 4, 0, Math.PI * 2);
     ctx.fill();
-  }
-}
-
-function drawLegs(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  hip: number,
-  w: number,
-  legH: number,
-  pose: HeroPose,
-  pal: Palette,
-): void {
-  const swing = pose.airborne || pose.dazed ? 0 : Math.sin(pose.stride / 9) * 4;
-  ctx.strokeStyle = pal.ink;
-  ctx.fillStyle = pal.ink;
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  const legs: [number, number][] = [
-    [x + w * 0.3, swing],
-    [x + w * 0.7, -swing],
-  ];
-  for (const [lx, dx] of legs) {
-    const footY = hip + legH - (pose.airborne ? 2 : Math.max(0, -dx) * 0.4);
-    ctx.beginPath();
-    ctx.moveTo(lx, hip);
-    ctx.lineTo(lx + dx * 0.5, footY);
     ctx.stroke();
+    ctx.fillStyle = pal.card;
     ctx.beginPath();
-    ctx.ellipse(lx + dx * 0.5 + 2, footY, 3.5, 2, 0, 0, Math.PI * 2);
+    ctx.arc(ox, oy, 1.6, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.lineCap = 'butt';
 }
