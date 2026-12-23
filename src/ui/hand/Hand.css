@@ -28,11 +28,23 @@
   transition: transform 0.18s ease-out;
 }
 
-.dd-hand__slot:hover:not(.dd-hand__slot--selected) {
-  translate: 0 -6px;
+/* The ring goes on the lifted card art, not the button, which stays down in the fan. */
+.dd-hand__slot:focus-visible {
+  outline: none;
 }
 
-.dd-hand__slot:focus-visible {
+.dd-hand__lift {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  transform-origin: 50% 100%;
+  transition: transform 0.18s ease-out;
+  pointer-events: none;
+}
+
+.dd-hand__slot:focus-visible .dd-hand__lift {
+  outline: 3px solid var(--dd-focus);
   outline-offset: 3px;
 }
 

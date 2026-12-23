@@ -69,6 +69,19 @@ describe('Hand view', () => {
     expect(krillion).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('selects a card when the mouse hovers it', async () => {
+    await seed({ settings: { dailies: ['wordle', 'krillion', 'geoguessr'] } });
+    const user = userEvent.setup();
+    const hand = await renderHand();
+    const [wordle, , geo] = within(hand).getAllByRole('tab');
+    expect(wordle).toHaveAttribute('aria-selected', 'true');
+
+    await user.hover(geo!);
+    expect(geo).toHaveAttribute('aria-selected', 'true');
+    expect(wordle).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tabpanel', { name: /GeoGuessr/ })).toBeInTheDocument();
+  });
+
   it('marks a game done, then undoes it', async () => {
     await seed({ settings: { dailies: ['krillion'] } });
     const user = userEvent.setup();
