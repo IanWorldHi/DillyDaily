@@ -17,7 +17,9 @@ export const MAX_PARTICLES = 480;
 export const MAX_POPUPS = 24;
 
 /** The player's real hitbox: a few pixels, far smaller than the ship sprite. */
-export const HITBOX_R = 2.5;
+export const HITBOX_R = 1.75;
+/** A bullet only hits within this share of its drawn radius, so close weaving through feels fair. */
+export const BULLET_HIT_SCALE = 0.6;
 /** Bullets passing within this ring (but missing the hitbox) count as a graze. */
 export const GRAZE_R = 18;
 /** No bullet ever appears closer than this to the player. */

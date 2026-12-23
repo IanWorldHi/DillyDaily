@@ -3,6 +3,7 @@ import { PHASE_SHIELD_S, findBoss, phaseFor, spawnBoss } from './boss';
 import { spawnEnemy } from './enemies';
 import {
   BOMB_INVULN_S,
+  BULLET_HIT_SCALE,
   COMBO_HOLD_S,
   FOCUS_SPEED,
   GRAZE_POINTS,
@@ -264,7 +265,7 @@ describe('hits, grazes and the Wild Card', () => {
     const p = state.player;
     // 6 px from the centre is well inside the 18 px wide card sprite.
     const b = place(state, p.x + 6, p.y, 0, 0, 2);
-    expect(6).toBeGreaterThan(HITBOX_R + b.r * 0.75);
+    expect(6).toBeGreaterThan(HITBOX_R + b.r * BULLET_HIT_SCALE);
     ticks(state, 3);
     expect(p.lives).toBe(3);
     expect(state.grazes).toBe(1);
@@ -272,6 +273,15 @@ describe('hits, grazes and the Wild Card', () => {
     place(state, p.x + 1, p.y, 0, 0, 2);
     ticks(state, 1);
     expect(p.lives).toBe(2);
+  });
+
+  it('lets the ship weave within 5 px of a mid-size bullet', () => {
+    const state = arena();
+    const p = state.player;
+    place(state, p.x + 5, p.y, 0, 0, 4);
+    ticks(state, 3);
+    expect(p.lives).toBe(3);
+    expect(state.grazes).toBe(1);
   });
 
   it('scores a graze once per bullet and fills WILD', () => {

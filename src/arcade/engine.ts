@@ -7,6 +7,7 @@ import { makeEnemy, updateEnemies } from './enemies';
 import { makeGroup, startWave, updateWaves, MAX_GROUPS } from './waves';
 import {
   BOMB_INVULN_S,
+  BULLET_HIT_SCALE,
   FOCUS_SPEED,
   GRAZE_R,
   HITBOX_R,
@@ -507,8 +508,7 @@ function updateBullets(state: GameState, dt: number): boolean {
     const dx = b.x - p.x;
     const dy = b.y - p.y;
     const d2 = dx * dx + dy * dy;
-    // Bullet hitboxes are a little smaller than their art.
-    const hr = b.r * 0.75 + HITBOX_R;
+    const hr = b.r * BULLET_HIT_SCALE + HITBOX_R;
     if (d2 < hr * hr) {
       hit = true;
       continue;
