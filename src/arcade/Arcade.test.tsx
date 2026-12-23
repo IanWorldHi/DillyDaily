@@ -57,7 +57,8 @@ describe('Arcade', () => {
     expect(document.activeElement).toBe(stage);
     expect(stage.getAttribute('tabindex')).toBe('0');
     const help = screen.getByText(/Focus: hold Shift/);
-    expect(help.id).toBe(stage.getAttribute('aria-describedby'));
+    const perks = screen.getByText(/Clear a daily to earn a perk/);
+    expect(stage.getAttribute('aria-describedby')).toBe(`${help.id} ${perks.id}`);
     expect(help.textContent).toMatch(/Wild Card: X/);
   });
 

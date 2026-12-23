@@ -32,6 +32,7 @@ import {
   createGame,
   dropPickup,
   endRun,
+  maxLives,
   pause,
   resume,
   score,
@@ -44,6 +45,7 @@ import {
   type Input,
 } from './engine';
 import { WALL_GAP, radial, wall } from './patterns';
+import { FULL_HOUSE_BONUS, isFullHouse, perkRows, perksSummary } from './perks';
 import { botInput } from './testing/bot';
 import { BANNER_S, difficultyOf, isBossWave, startWave } from './waves';
 
@@ -581,5 +583,55 @@ describe('fairness', () => {
     }
     expect(state.wave).toBe(1);
     expect(peak).toBeLessThan(60);
+  });
+});
+
+describe('daily perks', () => {
+  const run = (cleared: number, total = 5) => startRun(createGame(4, { cleared, total }));
+
+  it('starts plain with no dailies cleared', () => {
+    const state = run(0);
+    expect(state.player.power).toBe(1);
+    expect(state.player.lives).toBe(3);
+    expect(state.wild).toBe(0);
+    state.score = 1000;
+    expect(score(state)).toBe(1000);
+  });
+
+  it('adds a perk per cleared daily: power, then Wild Card, then a heart', () => {
+    expect(run(1).player.power).toBe(2);
+    expect(run(1).wild).toBe(0);
+    expect(run(2).wild).toBe(WILD_MAX);
+    expect(run(2).player.lives).toBe(3);
+    expect(run(3).player.lives).toBe(4);
+    expect(maxLives(run(3))).toBe(4);
+  });
+
+  it('pays the full-house bonus only with every tracked daily cleared', () => {
+    const almost = run(4, 5);
+    almost.score = 1001;
+    expect(score(almost)).toBe(1001);
+    const full = run(2, 2);
+    full.score = 1001;
+    expect(score(full)).toBe(Math.round(1001 * FULL_HOUSE_BONUS));
+    expect(isFullHouse({ cleared: 0, total: 0 })).toBe(false);
+  });
+
+  it('keeps the perks for the next run after game over', () => {
+    const state = run(3);
+    state.status = 'over';
+    state.overTime = RESTART_DELAY_S;
+    const next = startRun(state);
+    expect(next).not.toBe(state);
+    expect(next.player.lives).toBe(4);
+    expect(next.player.power).toBe(2);
+  });
+
+  it('lists the ladder for the title screen', () => {
+    const rows = perkRows({ cleared: 2, total: 5 });
+    expect(rows.map((r) => r.unlocked)).toEqual([true, true, false, false]);
+    expect(rows[3]?.need).toBe('all 5');
+    expect(perksSummary({ cleared: 0, total: 3 })).toMatch(/Clear a daily/);
+    expect(perksSummary({ cleared: 2, total: 3 })).toMatch(/Power up.*Wild Card/);
   });
 });

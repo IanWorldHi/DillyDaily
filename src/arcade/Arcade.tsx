@@ -8,6 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { createArcade, type ArcadeController, type PointerInfo } from './loop';
+import { NO_PERKS, perksSummary, type DailyPerks } from './perks';
 import './arcade.css';
 
 export interface ArcadeProps {
@@ -15,6 +16,8 @@ export interface ArcadeProps {
   high: number;
   /** Called once per finished run, including a run cut short when the popup closes. */
   onRunEnd: (score: number) => void;
+  /** Today's cleared dailies, which grant perks for the next run. */
+  perks?: DailyPerks;
 }
 
 function randomSeed(): number {
@@ -41,20 +44,23 @@ function pointerInfo(event: PointerEvent<HTMLDivElement>): PointerInfo {
   };
 }
 
-export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
+export default function Arcade({ high, onRunEnd, perks = NO_PERKS }: ArcadeProps): JSX.Element {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<ArcadeController | null>(null);
   const highRef = useRef(high);
   const onRunEndRef = useRef(onRunEnd);
+  const perksRef = useRef(perks);
   const [announcement, setAnnouncement] = useState('');
   const helpId = useId();
+  const perksId = useId();
 
   useEffect(() => {
     highRef.current = high;
     onRunEndRef.current = onRunEnd;
+    perksRef.current = perks;
     controllerRef.current?.redraw();
-  }, [high, onRunEnd]);
+  }, [high, onRunEnd, perks]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -65,6 +71,7 @@ export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
       canvas,
       themeRoot: root,
       getHigh: () => highRef.current,
+      getPerks: () => perksRef.current,
       onRunEnd: (score) => onRunEndRef.current(score),
       announce: setAnnouncement,
       seed: randomSeed(),
@@ -138,7 +145,7 @@ export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
         className="dd-arcade__stage"
         role="application"
         aria-label="Shuffle Storm game"
-        aria-describedby={helpId}
+        aria-describedby={`${helpId} ${perksId}`}
         tabIndex={0}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
@@ -155,6 +162,9 @@ export default function Arcade({ high, onRunEnd }: ArcadeProps): JSX.Element {
       <p id={helpId} className="dd-arcade__help">
         Move: arrows, WASD or drag · Focus: hold Shift, right-click or two fingers · Wild Card: X,
         Space or double-tap · Pause: P
+      </p>
+      <p id={perksId} className="dd-arcade__sr">
+        {perksSummary(perks)}
       </p>
       <div className="dd-arcade__sr" role="status" aria-live="polite">
         {announcement}

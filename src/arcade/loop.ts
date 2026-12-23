@@ -13,6 +13,7 @@ import {
   type GameState,
   type Input,
 } from './engine';
+import type { DailyPerks } from './perks';
 import {
   DEFAULT_PALETTE,
   deriveColors,
@@ -27,6 +28,8 @@ export interface ArcadeOptions {
   /** Element carrying the theme custom properties. */
   themeRoot: Element;
   getHigh: () => number;
+  /** Today's daily perks; read when a run starts and when the title screen draws. */
+  getPerks: () => DailyPerks;
   onRunEnd: (score: number) => void;
   /** Short status text for a screen-reader live region. */
   announce: (message: string) => void;
@@ -121,7 +124,12 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
 
   function draw(): void {
     if (!ctx) return;
-    render(ctx, state, colors, { high: options.getHigh(), newBestAt, reducedMotion });
+    render(ctx, state, colors, {
+      high: options.getHigh(),
+      newBestAt,
+      reducedMotion,
+      perks: options.getPerks(),
+    });
   }
 
   function report(): void {
@@ -217,6 +225,7 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
   }
 
   function begin(): void {
+    state.perks = options.getPerks();
     const next = startRun(state);
     if (next.status !== 'running') return;
     state = next;

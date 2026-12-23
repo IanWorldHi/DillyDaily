@@ -45,7 +45,7 @@ export function PopupApp() {
       ) : view === 'vs' ? (
         <VsView snapshot={snapshot} today={today} />
       ) : (
-        <ArcadeView snapshot={snapshot} />
+        <ArcadeView snapshot={snapshot} today={today} />
       );
   }
 

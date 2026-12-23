@@ -2,6 +2,8 @@
 // No DOM access: the whole game simulation runs in Node tests. Coordinates are canvas pixels with
 // y growing downwards; the playfield is WORLD_W x WORLD_H.
 
+import { extraHearts, type DailyPerks } from './perks';
+
 export const WORLD_W = 330;
 export const WORLD_H = 384;
 
@@ -251,6 +253,8 @@ export interface GameState {
   flash: number;
   /** Things that happened during the last step() call, for announcements and effects. */
   events: GameEvent[];
+  /** Bonuses earned from today's dailies, applied when a run starts. */
+  perks: DailyPerks;
 }
 
 export function makePool<T>(capacity: number, make: () => T): Pool<T> {
@@ -311,6 +315,11 @@ export function angleToPlayer(state: GameState, x: number, y: number): number {
 
 export function multiplier(state: GameState): number {
   return Math.floor(state.combo);
+}
+
+/** Hearts the player can hold this run (three, plus one from the daily perk). */
+export function maxLives(state: GameState): number {
+  return MAX_LIVES + extraHearts(state.perks);
 }
 
 /**
