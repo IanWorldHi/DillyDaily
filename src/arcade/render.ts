@@ -1,17 +1,18 @@
 import { PHASE_NAMES, findBoss } from './boss';
 import { BOMB_MAX_R, canRestart, score } from './engine';
 import { drawHero } from './hero';
+import { perkRows, type DailyPerks } from './perks';
 import { BANNER_S, isBossWave } from './waves';
 import {
   GRAZE_R,
   HITBOX_R,
   MAX_COMBO,
-  MAX_LIVES,
   MAX_POWER,
   WILD_MAX,
   WORLD_H,
   WORLD_W,
   at,
+  maxLives,
   multiplier,
   type Bullet,
   type Enemy,
@@ -172,6 +173,8 @@ export interface View {
   /** Run time when the score passed the previous best, or null. */
   newBestAt: number | null;
   reducedMotion: boolean;
+  /** Today's daily perks, listed on the title screen. */
+  perks: DailyPerks;
 }
 
 const DISPLAY = '"Lilita One", system-ui, sans-serif';
@@ -998,7 +1001,7 @@ function drawHud(
   }
 
   // Hearts, top right.
-  for (let i = 0; i < MAX_LIVES; i++) {
+  for (let i = 0; i < maxLives(state); i++) {
     const x = WORLD_W - 16 - i * 20;
     ctx.beginPath();
     heartPath(ctx, x, 13, 7);
@@ -1132,22 +1135,38 @@ function drawTitle(ctx: CanvasRenderingContext2D, colors: Colors, view: View): v
   outlinedText(ctx, 'Shuffle', cx, cy - 4, 40, pal);
   outlinedText(ctx, 'Storm', cx, cy + 34, 40, pal);
 
-  panel(ctx, 34, 188, WORLD_W - 68, 108, pal.card, pal);
+  // Today's perks (the controls are listed under the game). Cleared dailies light up a row each.
+  const left = 34;
+  const right = WORLD_W - 34;
+  panel(ctx, left, 188, right - left, 108, pal.card, pal);
+  const { perks } = view;
+  ctx.font = `700 9px ${BODY}`;
+  ctx.fillStyle = pal.ink;
   ctx.textAlign = 'left';
-  const rows: [string, string][] = [
-    ['Move', 'Arrows / WASD / drag'],
-    ['Focus', 'hold Shift or right-click'],
-    ['Wild Card', 'X or Space (when full)'],
-    ['Pause', 'P or Esc'],
-  ];
-  rows.forEach(([key, value], i) => {
-    const y = 211 + i * 22;
+  ctx.fillText("TODAY'S PERKS", left + 14, 207);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.muted;
+  ctx.fillText(`${perks.cleared}/${perks.total} DAILIES CLEARED`, right - 14, 207);
+  perkRows(perks).forEach((row, i) => {
+    const y = 228 + i * 19;
+    ctx.beginPath();
+    suitPath(ctx, i, left + 18, y - 4, 5);
+    ctx.fillStyle = row.unlocked ? colors.tints[(i % 3) as 0 | 1 | 2] : pal.stat;
+    ctx.strokeStyle = row.unlocked ? pal.ink : pal.muted;
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'left';
     ctx.font = `13px ${DISPLAY}`;
-    ctx.fillStyle = pal.ink;
-    ctx.fillText(key, 50, y);
-    ctx.font = `500 11px ${BODY}`;
+    ctx.fillStyle = row.unlocked ? pal.ink : pal.muted;
+    ctx.fillText(row.name, left + 30, y);
+    ctx.font = `500 10px ${BODY}`;
     ctx.fillStyle = pal.muted;
-    ctx.fillText(value, 130, y);
+    ctx.fillText(row.detail, left + 112, y);
+    ctx.textAlign = 'right';
+    ctx.font = `700 9px ${BODY}`;
+    ctx.fillStyle = row.unlocked ? pal.ink : pal.muted;
+    ctx.fillText(row.unlocked ? 'ON' : row.need, right - 14, y);
   });
   if (view.high > 0) {
     ctx.textAlign = 'center';

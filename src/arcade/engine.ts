@@ -6,7 +6,16 @@ import { findBoss, updateBoss } from './boss';
 import { makeEnemy, updateEnemies } from './enemies';
 import { makeGroup, startWave, updateWaves, MAX_GROUPS } from './waves';
 import {
+  FULL_HOUSE_BONUS,
+  NO_PERKS,
+  isFullHouse,
+  startPower,
+  startsWithWild,
+  type DailyPerks,
+} from './perks';
+import {
   BOMB_INVULN_S,
+  BULLET_HIT_SCALE,
   FOCUS_SPEED,
   GRAZE_R,
   HITBOX_R,
@@ -40,6 +49,7 @@ import {
   emit,
   fxRandom,
   makePool,
+  maxLives,
   multiplier,
   onScreen,
   popup,
@@ -105,7 +115,7 @@ export const RESTART_DELAY_S = 0.9;
 export const HIT_CLEAR_R = 90;
 const CHIPS_DROPPED = { spade: 1, heart: 3, diamond: 3, club: 5, boss: 30 } as const;
 
-export function createGame(seed: number): GameState {
+export function createGame(seed: number, perks: DailyPerks = NO_PERKS): GameState {
   const plan = [];
   for (let i = 0; i < MAX_GROUPS; i++) plan.push(makeGroup());
   return {
@@ -189,11 +199,13 @@ export function createGame(seed: number): GameState {
     shake: 0,
     flash: 0,
     events: [],
+    perks,
   };
 }
 
+/** The run's score, including the full-house bonus from today's dailies. */
 export function score(state: GameState): number {
-  return state.score;
+  return isFullHouse(state.perks) ? Math.round(state.score * FULL_HOUSE_BONUS) : state.score;
 }
 
 export function canRestart(state: GameState): boolean {
@@ -203,8 +215,11 @@ export function canRestart(state: GameState): boolean {
 /** Starts from the title screen, or a fresh run (seeded from this one) after game over. */
 export function startRun(state: GameState): GameState {
   if (!canRestart(state)) return state;
-  const next = state.status === 'ready' ? state : createGame(state.rng);
+  const next = state.status === 'ready' ? state : createGame(state.rng, state.perks);
   next.status = 'running';
+  next.player.power = startPower(next.perks);
+  next.player.lives = maxLives(next);
+  if (startsWithWild(next.perks)) next.wild = WILD_MAX;
   startWave(next, 1);
   next.events.length = 0;
   return next;
@@ -444,7 +459,7 @@ function bossDown(state: GameState, e: Enemy): void {
   state.freeze = 0.35;
   state.shake = 12;
   state.flash = 1;
-  state.player.lives = Math.min(MAX_LIVES, state.player.lives + 1);
+  state.player.lives = Math.min(maxLives(state), state.player.lives + 1);
   convertBullets(state, e.x, e.y, 9999, true);
   for (let i = 0; i < 150; i++) {
     const a = fxRandom(state) * Math.PI * 2;
@@ -507,8 +522,7 @@ function updateBullets(state: GameState, dt: number): boolean {
     const dx = b.x - p.x;
     const dy = b.y - p.y;
     const d2 = dx * dx + dy * dy;
-    // Bullet hitboxes are a little smaller than their art.
-    const hr = b.r * 0.75 + HITBOX_R;
+    const hr = b.r * BULLET_HIT_SCALE + HITBOX_R;
     if (d2 < hr * hr) {
       hit = true;
       continue;

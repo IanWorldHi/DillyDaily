@@ -1,5 +1,8 @@
 import { lazy, Suspense, useCallback } from 'react';
 import type { Snapshot } from '../../data/read';
+import type { DailyPerks } from '../../arcade/perks';
+import type { DayKey } from '../../shared/types';
+import { resultOn, trackedGames } from '../games';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useToast } from '../components/Toast';
 import { LIMITS } from '../../shared/messages';
@@ -10,8 +13,13 @@ import './arcade-view.css';
 // Loaded on first visit so the game code doesn't slow down opening the popup.
 const Arcade = lazy(() => import('../../arcade/Arcade'));
 
-export function ArcadeView({ snapshot }: { snapshot: Snapshot }) {
+export function ArcadeView({ snapshot, today }: { snapshot: Snapshot; today: DayKey }) {
   const toast = useToast();
+  const tracked = trackedGames(snapshot.settings);
+  const perks: DailyPerks = {
+    cleared: tracked.filter((g) => resultOn(snapshot.results, g.id, today)).length,
+    total: tracked.length,
+  };
 
   // The game calls this once per run, even when the popup closes mid-run, so it must not wait on
   // React state: fire the command and report only if the page is still here to show it.
@@ -34,7 +42,7 @@ export function ArcadeView({ snapshot }: { snapshot: Snapshot }) {
         <Suspense
           fallback={<p className="dd-title-text dd-arcade-view__loading">Shuffling the deck…</p>}
         >
-          <Arcade high={snapshot.arcade.high} onRunEnd={onRunEnd} />
+          <Arcade high={snapshot.arcade.high} onRunEnd={onRunEnd} perks={perks} />
         </Suspense>
       </ErrorBoundary>
     </div>

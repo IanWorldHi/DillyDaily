@@ -95,13 +95,25 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
                 width: 112 * scale,
                 height: scaledH,
                 zIndex: selected ? cards.length + 1 : i + 1,
-                transform: `translateY(${selected ? pose.y - 22 : pose.y}px) rotate(${selected ? pose.rotate / 2 : pose.rotate}deg)`,
+                transform: `translateY(${pose.y}px) rotate(${pose.rotate}deg)`,
               }}
               onClick={() => onSelect(game.id)}
+              // Hovering picks a card. Only the card art lifts (the button stays put), so the
+              // pointer can't slip onto a neighbour as the card rises and make them flicker.
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse' && !selected) onSelect(game.id);
+              }}
               onKeyDown={onKeyDown}
             >
-              <span className="dd-hand__scale" style={{ transform: `scale(${scale})` }}>
-                <PlayingCard game={game} result={result} flip={flipping.has(game.id)} />
+              <span
+                className="dd-hand__lift"
+                style={{
+                  transform: selected ? `rotate(${-pose.rotate / 2}deg) translateY(-22px)` : 'none',
+                }}
+              >
+                <span className="dd-hand__scale" style={{ transform: `scale(${scale})` }}>
+                  <PlayingCard game={game} result={result} flip={flipping.has(game.id)} />
+                </span>
               </span>
             </button>
           );

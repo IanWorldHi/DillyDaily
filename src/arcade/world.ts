@@ -2,6 +2,8 @@
 // No DOM access: the whole game simulation runs in Node tests. Coordinates are canvas pixels with
 // y growing downwards; the playfield is WORLD_W x WORLD_H.
 
+import { extraHearts, type DailyPerks } from './perks';
+
 export const WORLD_W = 330;
 export const WORLD_H = 384;
 
@@ -17,7 +19,9 @@ export const MAX_PARTICLES = 480;
 export const MAX_POPUPS = 24;
 
 /** The player's real hitbox: a few pixels, far smaller than the ship sprite. */
-export const HITBOX_R = 2.5;
+export const HITBOX_R = 1.75;
+/** A bullet only hits within this share of its drawn radius, so close weaving through feels fair. */
+export const BULLET_HIT_SCALE = 0.6;
 /** Bullets passing within this ring (but missing the hitbox) count as a graze. */
 export const GRAZE_R = 18;
 /** No bullet ever appears closer than this to the player. */
@@ -249,6 +253,8 @@ export interface GameState {
   flash: number;
   /** Things that happened during the last step() call, for announcements and effects. */
   events: GameEvent[];
+  /** Bonuses earned from today's dailies, applied when a run starts. */
+  perks: DailyPerks;
 }
 
 export function makePool<T>(capacity: number, make: () => T): Pool<T> {
@@ -309,6 +315,11 @@ export function angleToPlayer(state: GameState, x: number, y: number): number {
 
 export function multiplier(state: GameState): number {
   return Math.floor(state.combo);
+}
+
+/** Hearts the player can hold this run (three, plus one from the daily perk). */
+export function maxLives(state: GameState): number {
+  return MAX_LIVES + extraHearts(state.perks);
 }
 
 /**
