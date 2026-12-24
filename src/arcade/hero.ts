@@ -1,4 +1,5 @@
 import type { Palette } from './render';
+import { HITBOX_R } from './world';
 
 export interface HeroPose {
   /** Bank angle in radians (from horizontal speed). */
@@ -15,7 +16,8 @@ export const HERO_H = 24;
 
 /**
  * The player's ship: the "DD" card flying face-down, with a chip-flame thruster. Kept in one
- * function so a future mascot can replace it. (cx, cy) is the centre, which is also the hitbox.
+ * function so a future mascot can replace it. (cx, cy) is the centre, where the core marks the
+ * hitbox.
  */
 export function drawHero(
   ctx: CanvasRenderingContext2D,
@@ -88,20 +90,57 @@ export function drawHero(
   ctx.roundRect(x, y, HERO_W, HERO_H, 4);
   ctx.stroke();
 
-  // Face window with two eyes looking up the table.
+  // Face window with two eyes looking up the table, above the core.
   ctx.fillStyle = pal.card;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.ellipse(0, -2, 6.5, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -7, 6, 3.4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = pal.ink;
   for (let ex = -2.5; ex <= 2.5; ex += 5) {
     ctx.beginPath();
-    ctx.ellipse(ex, pose.focus ? -2 : -3, 1.2, pose.focus ? 0.9 : 1.9, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, -7, 1.1, pose.focus ? 0.7 : 1.6, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
+
+  drawCore(ctx, cx, cy, pose.focus, pal);
+}
+
+/**
+ * The ship's core, drawn upright on top of everything: the bright dot is exactly the hitbox, in an
+ * ink socket with four sight marks pointing at it. Only the dot can be hit; the rest of the ship
+ * is safe, so bullets can pass through the wings and card.
+ */
+function drawCore(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  focus: boolean,
+  pal: Palette,
+): void {
+  ctx.fillStyle = pal.ink;
+  ctx.beginPath();
+  ctx.arc(cx, cy, HITBOX_R + 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  // Sight marks either side (clear of the face above and the thruster below); longer in focus.
+  ctx.strokeStyle = pal.card;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  const inner = HITBOX_R + 3.2;
+  const outer = inner + (focus ? 5 : 2.8);
+  for (let side = -1; side <= 1; side += 2) {
+    ctx.moveTo(cx + side * inner, cy);
+    ctx.lineTo(cx + side * outer, cy);
+  }
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = pal.card;
+  ctx.beginPath();
+  ctx.arc(cx, cy, HITBOX_R, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 /** Orbiting option chips show the shot level at a glance. */

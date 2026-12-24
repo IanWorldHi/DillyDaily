@@ -4,8 +4,8 @@ import { drawHero } from './hero';
 import { perkRows, type DailyPerks } from './perks';
 import { BANNER_S, isBossWave } from './waves';
 import {
+  BULLET_HIT_SCALE,
   GRAZE_R,
-  HITBOX_R,
   MAX_COMBO,
   MAX_POWER,
   WILD_MAX,
@@ -385,11 +385,56 @@ function clubPath(
 // ---------------------------------------------------------------------------------------------
 // Bullets: drawn in batched passes (glow, outline, body, core) so each pass is one fill call.
 
+/**
+ * Appends a spike whose base is centred on (bx, by), pointing along (dx, dy). The winding matches
+ * heartPath's (clockwise on screen), so where the base overlaps the heart it fills, not cancels.
+ */
+function spike(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  by: number,
+  dx: number,
+  dy: number,
+  len: number,
+  hw: number,
+): void {
+  const d = Math.hypot(dx, dy);
+  const ux = dx / d;
+  const uy = dy / d;
+  ctx.moveTo(bx + uy * hw, by - ux * hw);
+  ctx.lineTo(bx + ux * len, by + uy * len);
+  ctx.lineTo(bx - uy * hw, by + ux * hw);
+  ctx.closePath();
+}
+
+/** A heart bullet: devil horns and side thorns, so it never reads as a life to collect. */
+function thornyHeartPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  grow: number,
+): void {
+  heartPath(ctx, x, y, r + grow);
+  for (let side = -1; side <= 1; side += 2) {
+    spike(ctx, x + side * 0.5 * r, y - 0.8 * r, side * 0.4, -1, 0.65 * r + grow, 0.2 * r + grow);
+    spike(ctx, x + side * 0.9 * r, y + 0.05 * r, side, 0.35, 0.45 * r + grow, 0.18 * r + grow);
+  }
+}
+
+/** The jagged crack down a heart bullet: a broken heart hurts. */
+function crackPath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.moveTo(x, y - 0.45 * r);
+  ctx.lineTo(x - 0.28 * r, y - 0.05 * r);
+  ctx.lineTo(x + 0.22 * r, y + 0.3 * r);
+  ctx.lineTo(x - 0.1 * r, y + 0.72 * r);
+}
+
 function bulletPath(ctx: CanvasRenderingContext2D, b: Bullet, grow: number): void {
   const r = b.r + grow;
   switch (b.shape) {
     case 'heart':
-      heartPath(ctx, b.x, b.y, r * 1.05);
+      thornyHeartPath(ctx, b.x, b.y, b.r * 1.05, grow * 1.05);
       return;
     case 'club':
       clubPath(ctx, b.x, b.y, b.r * 1.05, grow);
@@ -462,7 +507,8 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
     ctx.fill();
   }
 
-  // Card bodies, then every bright core in one pass.
+  // Card bodies, then every bright core in one pass. A core is exactly the bullet's hit circle,
+  // so the rule on screen is the real one: you are hit when your ship's core touches a core.
   ctx.fillStyle = pal.card;
   ctx.beginPath();
   for (let i = 0; i < n; i++) {
@@ -471,10 +517,9 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
       bulletPath(ctx, b, 0);
       continue;
     }
-    const cr = b.r * (b.shape === 'club' ? 0.3 : 0.42);
-    const cy = b.shape === 'heart' ? b.y - b.r * 0.2 : b.shape === 'club' ? b.y - b.r * 0.1 : b.y;
-    ctx.moveTo(b.x + cr, cy);
-    ctx.arc(b.x, cy, cr, 0, TAU);
+    const cr = b.r * BULLET_HIT_SCALE;
+    ctx.moveTo(b.x + cr, b.y);
+    ctx.arc(b.x, b.y, cr, 0, TAU);
   }
   ctx.fill();
 
@@ -485,7 +530,7 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
     for (let i = 0; i < n; i++) {
       const b = at(pool, i);
       if (b.tint !== t || b.shape !== 'card') continue;
-      const p = b.r * 0.55;
+      const p = b.r * BULLET_HIT_SCALE;
       ctx.moveTo(b.x, b.y - p);
       ctx.lineTo(b.x + p * 0.7, b.y);
       ctx.lineTo(b.x, b.y + p);
@@ -494,6 +539,16 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
     }
     ctx.fill();
   }
+
+  // Cracks over the heart bullets, in one stroke.
+  ctx.strokeStyle = colors.rim;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const b = at(pool, i);
+    if (b.shape === 'heart') crackPath(ctx, b.x, b.y, b.r * 1.05);
+  }
+  ctx.stroke();
 }
 
 function drawShots(ctx: CanvasRenderingContext2D, state: GameState, colors: Colors): void {
@@ -810,16 +865,6 @@ function drawPlayer(
     },
     pal,
   );
-  if (p.focus) {
-    ctx.fillStyle = pal.ink;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, HITBOX_R + 1.8, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = pal.card;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, HITBOX_R, 0, TAU);
-    ctx.fill();
-  }
   ctx.globalAlpha = 1;
 }
 

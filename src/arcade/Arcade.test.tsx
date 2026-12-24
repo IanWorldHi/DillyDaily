@@ -2,10 +2,27 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Arcade from './Arcade';
-import { DEFAULT_PALETTE, contrast, deriveColors, hueOf, readPalette } from './render';
+import {
+  BULLET_HIT_SCALE,
+  HITBOX_R,
+  createGame,
+  fireBullet,
+  startRun,
+  type GameState,
+} from './engine';
+import { NO_PERKS } from './perks';
+import {
+  DEFAULT_PALETTE,
+  contrast,
+  deriveColors,
+  hueOf,
+  readPalette,
+  render as renderGame,
+} from './render';
 
-function fakeContext(): CanvasRenderingContext2D {
+function fakeContext(arcs?: number[][]): CanvasRenderingContext2D {
   const props: Record<string | symbol, unknown> = { measureText: () => ({ width: 10 }) };
+  if (arcs) props.arc = (x: number, y: number, r: number) => arcs.push([x, y, r]);
   return new Proxy(props, {
     get: (target, key) => (key in target ? target[key] : () => undefined),
     set: (target, key, value) => {
@@ -250,6 +267,31 @@ describe('deriveColors', () => {
       expect(contrast(colors.xp, pal.table)).toBeGreaterThanOrEqual(3);
     },
   );
+});
+
+describe('render', () => {
+  function arcsOf(state: GameState): number[][] {
+    const arcs: number[][] = [];
+    renderGame(fakeContext(arcs), state, deriveColors(DEFAULT_PALETTE), {
+      high: 0,
+      newBestAt: null,
+      reducedMotion: true,
+      perks: NO_PERKS,
+    });
+    return arcs;
+  }
+
+  it('draws bullet cores and the ship core at their true hit radius', () => {
+    const state = startRun(createGame(3));
+    state.enemies.n = 0;
+    for (const [i, shape] of (['heart', 'chip', 'club'] as const).entries())
+      fireBullet(state, 60 + i * 60, 100, Math.PI / 2, 50, shape, 0, 4.5);
+    const arcs = arcsOf(state);
+    for (let i = 0; i < 3; i++)
+      expect(arcs).toContainEqual([60 + i * 60, 100, 4.5 * BULLET_HIT_SCALE]);
+    const p = state.player;
+    expect(arcs).toContainEqual([p.x, p.y, HITBOX_R]);
+  });
 });
 
 describe('readPalette', () => {
