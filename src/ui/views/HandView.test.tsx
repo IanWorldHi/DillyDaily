@@ -82,6 +82,40 @@ describe('Hand view', () => {
     expect(screen.getByRole('tabpanel', { name: /GeoGuessr/ })).toBeInTheDocument();
   });
 
+  it('opens the game in a new tab on double-click', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await seed({
+      settings: {
+        dailies: ['krillion', 'custom-nolink'],
+        customGames: [
+          {
+            id: 'custom-nolink',
+            name: 'No Link',
+            short: 'NL',
+            url: '',
+            hosts: [],
+            color: '#2b8ad9',
+            scoring: { kind: 'check', better: 'higher', max: null, failValue: null },
+            globalAvg: null,
+            custom: true,
+          },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    const hand = await renderHand();
+    const [krillion, noLink] = within(hand).getAllByRole('tab');
+
+    await user.dblClick(krillion!);
+    expect(krillion).toHaveAttribute('aria-selected', 'true');
+    expect(open).toHaveBeenCalledWith('https://krillion.io', '_blank', 'noopener,noreferrer');
+
+    open.mockClear();
+    await user.dblClick(noLink!);
+    expect(noLink).toHaveAttribute('aria-selected', 'true');
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it('marks a game done, then undoes it', async () => {
     await seed({ settings: { dailies: ['krillion'] } });
     const user = userEvent.setup();

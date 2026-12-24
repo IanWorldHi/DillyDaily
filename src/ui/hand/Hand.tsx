@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { Game, Result } from '../../shared/types';
 import { PlayingCard } from '../components/PlayingCard';
+import { openGame } from '../navigation';
 import { nextIndex } from '../roving';
 import { fanLayout, CARD_H } from './fan';
 import './Hand.css';
@@ -98,6 +99,7 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
                 transform: `translateY(${pose.y}px) rotate(${pose.rotate}deg)`,
               }}
               onClick={() => onSelect(game.id)}
+              onDoubleClick={() => openGame(game.url)}
               // Hovering picks a card. Only the card art lifts (the button stays put), so the
               // pointer can't slip onto a neighbour as the card rises and make them flicker.
               onPointerEnter={(e) => {
