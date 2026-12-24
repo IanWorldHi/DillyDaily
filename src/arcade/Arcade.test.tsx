@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Arcade from './Arcade';
-import { DEFAULT_PALETTE, deriveColors, readPalette } from './render';
+import { DEFAULT_PALETTE, contrast, deriveColors, hueOf, readPalette } from './render';
 
 function fakeContext(): CanvasRenderingContext2D {
   const props: Record<string | symbol, unknown> = { measureText: () => ({ width: 10 }) };
@@ -205,6 +205,51 @@ describe('deriveColors', () => {
     });
     expect(new Set(ink.tints).size).toBe(3);
   });
+
+  // The game-relevant tokens of each theme (src/ui/theme/themes.css).
+  const THEMES = {
+    'pocket-light': DEFAULT_PALETTE,
+    'pocket-dark': {
+      ...DEFAULT_PALETTE,
+      table: '#15122a',
+      card: '#fff7f8',
+      chip1: '#33e1ff',
+      chip2: '#ff3d9a',
+      accent: '#ffd23f',
+    },
+    'ink-paper': {
+      ...DEFAULT_PALETTE,
+      table: '#141414',
+      card: '#fafafa',
+      chip1: '#fafafa',
+      chip2: '#cf2e24',
+      accent: '#cf2e24',
+    },
+    midnight: {
+      ...DEFAULT_PALETTE,
+      table: '#1f3340',
+      card: '#f2efe6',
+      chip1: '#1f6db0',
+      chip2: '#c23628',
+      accent: '#f4a62a',
+    },
+  };
+
+  it.each(Object.entries(THEMES))(
+    'gives XP a hue no bullet uses that reads on the table (%s)',
+    (_name, pal) => {
+      const colors = deriveColors(pal);
+      const xp = hueOf(colors.xp);
+      expect(xp).not.toBeNull();
+      for (const tint of colors.tints) {
+        const h = hueOf(tint);
+        if (h === null) continue;
+        const apart = Math.abs(((xp! - h + 540) % 360) - 180);
+        expect(apart).toBeGreaterThanOrEqual(60);
+      }
+      expect(contrast(colors.xp, pal.table)).toBeGreaterThanOrEqual(3);
+    },
+  );
 });
 
 describe('readPalette', () => {

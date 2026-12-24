@@ -136,7 +136,7 @@ export interface Enemy {
 }
 
 export interface Pickup {
-  kind: 'chip' | 'power';
+  kind: 'xp' | 'power';
   x: number;
   y: number;
   vx: number;
@@ -156,7 +156,7 @@ export interface Particle {
   life: number;
   max: number;
   size: number;
-  /** 0-2 bullet tints, 3 card, 4 ink-ish (renderer decides). */
+  /** 0-2 bullet tints, 3 card, 4 ink-ish, 5 XP (renderer decides). */
   tint: number;
   rot: number;
   vr: number;
@@ -462,13 +462,13 @@ export function dropPickup(
   p.value = value;
 }
 
-/** Turns bullets inside `radius` of (x, y) into chips (or just sparks when `chips` is false). */
+/** Turns bullets inside `radius` of (x, y) into XP (or just sparks when `xp` is false). */
 export function convertBullets(
   state: GameState,
   x: number,
   y: number,
   radius: number,
-  chips: boolean,
+  xp: boolean,
 ): number {
   const pool = state.bullets;
   const r2 = radius * radius;
@@ -478,7 +478,7 @@ export function convertBullets(
     const dx = b.x - x;
     const dy = b.y - y;
     if (dx * dx + dy * dy > r2) continue;
-    if (chips) dropPickup(state, 'chip', b.x, b.y, b.vx * 0.2, b.vy * 0.2, true, 10);
+    if (xp) dropPickup(state, 'xp', b.x, b.y, b.vx * 0.2, b.vy * 0.2, true, 10);
     if (converted % 3 === 0) spawnParticle(state, 'spark', b.x, b.y, 0, -20, 0.25, 2, b.tint);
     release(pool, i);
     converted++;

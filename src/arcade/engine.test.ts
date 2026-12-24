@@ -352,7 +352,7 @@ describe('hits, grazes and the Wild Card', () => {
     expect(state.score).toBe(before + 1000);
   });
 
-  it('the Wild Card clears every bullet into chips and grants invulnerability', () => {
+  it('the Wild Card clears every bullet into XP and grants invulnerability', () => {
     const state = arena();
     const p = state.player;
     for (let i = 0; i < 40; i++) place(state, 20 + i * 7, 40 + (i % 5) * 30, 0, 10);
@@ -367,16 +367,16 @@ describe('hits, grazes and the Wild Card', () => {
     expect(p.invuln).toBeGreaterThan(BOMB_INVULN_S - 0.1);
     ticks(state, seconds(1));
     expect(state.bullets.n).toBe(0);
-    // The converted chips fly to the player and pay out.
+    // The converted XP flies to the player and pays out.
     expect(state.pickups.n + state.score).toBeGreaterThan(0);
     ticks(state, seconds(2));
     expect(state.score).toBeGreaterThan(0);
   });
 
-  it('chips drift down normally and are pulled in while focusing', () => {
+  it('XP drifts down normally and is pulled in while focusing', () => {
     const state = arena();
     const p = state.player;
-    dropPickup(state, 'chip', p.x + 80, p.y - 80, 0, 0, false, 50);
+    dropPickup(state, 'xp', p.x + 80, p.y - 80, 0, 0, false, 50);
     ticks(state, seconds(0.5));
     expect(state.score).toBe(0);
     ticks(state, seconds(1.5), input({ focus: true }));
@@ -444,7 +444,7 @@ describe('waves and The Dealer', () => {
     expect(findBoss(state)).not.toBeNull();
   });
 
-  it('changes phase at the HP thresholds, clearing bullets into chips', () => {
+  it('changes phase at the HP thresholds, clearing bullets into XP', () => {
     expect([phaseFor(100, 100), phaseFor(66, 100), phaseFor(33, 100)]).toEqual([0, 1, 2]);
     const state = arena();
     const boss = spawnBoss(state)!;

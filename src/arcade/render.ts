@@ -103,8 +103,12 @@ export interface Colors {
   dark: boolean;
   /** Bullet tints 0-2, lifted towards white on dark tables so they read. */
   tints: [string, string, string];
-  /** Particle tints 0-4 (bullet tints, card, title). */
-  fx: [string, string, string, string, string];
+  /** Particle tints 0-5 (bullet tints, card, title, XP). */
+  fx: [string, string, string, string, string, string];
+  /** XP gems: a hue no bullet uses, so pickups never read as projectiles. */
+  xp: string;
+  /** The gem's light facet. */
+  xpLight: string;
   rim: string;
   /** Pip colours for card bullets (a tint, unless it matches the card). */
   pips: [string, string, string];
@@ -144,10 +148,68 @@ function readable(color: string, table: string, card: string): string {
   return out;
 }
 
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const la = luminance(a);
   const lb = luminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Reads '#rrggbb' or the 'rgb(r, g, b)' that mix() returns. */
+function parseColor(color: string): [number, number, number] | null {
+  const hex = parseHex(color);
+  if (hex) return hex;
+  const m = /^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/i.exec(color.trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** Hue in degrees, or null for greys (too little chroma to have a hue worth avoiding). */
+export function hueOf(color: string): number | null {
+  const rgb = parseColor(color);
+  if (!rgb) return null;
+  const [r, g, b] = rgb;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d < 50) return null;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+function hslHex(h: number, s: number, l: number): string {
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number): string => {
+    const k = (n + h / 30) % 12;
+    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(c * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+/**
+ * The XP colour: the middle of the widest hue gap between the bullet tints (so it is as far from
+ * every bullet as the palette allows), then lightened or darkened until it reads on the table.
+ */
+export function xpColor(tints: readonly string[], table: string): string {
+  const hues = tints.map(hueOf).filter((h): h is number => h !== null);
+  hues.sort((a, b) => a - b);
+  let hue = 190;
+  let widest = -1;
+  hues.forEach((h, i) => {
+    const gap = (hues[i + 1] ?? (hues[0] ?? 0) + 360) - h;
+    if (gap > widest) {
+      widest = gap;
+      hue = (h + gap / 2) % 360;
+    }
+  });
+  const dark = luminance(table) < 0.2;
+  let l = dark ? 0.6 : 0.5;
+  let out = hslHex(hue, 0.8, l);
+  while (contrast(out, table) < 3 && l > 0.15 && l < 0.85) {
+    l += dark ? 0.05 : -0.05;
+    out = hslHex(hue, 0.8, l);
+  }
+  return out;
 }
 
 export function deriveColors(pal: Palette): Colors {
@@ -157,11 +219,14 @@ export function deriveColors(pal: Palette): Colors {
   // On ink-paper chip 2 and accent are the same red: "gold" becomes a grey between card and table.
   if (tints[2] === tints[0]) tints[2] = mix(pal.card, pal.table, 0.4);
   if (tints[1] === tints[0] || tints[1] === tints[2]) tints[1] = mix(pal.card, pal.table, 0.15);
+  const xp = xpColor(tints, pal.table);
   return {
     pal,
     dark,
     tints,
-    fx: [tints[0], tints[1], tints[2], pal.card, pal.title],
+    fx: [tints[0], tints[1], tints[2], pal.card, pal.title, xp],
+    xp,
+    xpLight: mix(xp, '#ffffff', 0.6),
     rim: pal.ink,
     pips: tints.map((t) => (t === pal.card ? pal.ink : t)) as [string, string, string],
     track: dark ? mix(pal.table, pal.card, 0.2) : pal.stat,
@@ -207,7 +272,7 @@ export function render(
     drawTitle(ctx, colors, view);
     return;
   }
-  drawPickups(ctx, state, pal, still);
+  drawPickups(ctx, state, colors, still);
   drawShots(ctx, state, colors);
   drawEnemies(ctx, state, colors, still);
   drawBomb(ctx, state, colors);
@@ -758,33 +823,70 @@ function drawPlayer(
   ctx.globalAlpha = 1;
 }
 
-/** Half-width of a spinning chip: pickups flip like coins so they never read as bullets. */
-function chipWidth(age: number, x: number, still: boolean): number {
-  return still ? 5 : 5.5 * Math.max(0.25, Math.abs(Math.cos(age * 7 + x * 0.13)));
+/**
+ * Appends an XP gem centred on (x, y): a cut jewel with a flat crown and a pointed base, a shape
+ * no bullet has. `grow` widens it for the outline pass; `facet` draws only the light top face.
+ */
+function gemPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  grow: number,
+  facet: boolean,
+): void {
+  const top = y - 4.5 * s - grow;
+  const crown = y - 1.5 * s;
+  if (facet) {
+    ctx.moveTo(x - 3 * s, y - 4.5 * s);
+    ctx.lineTo(x + 3 * s, y - 4.5 * s);
+    ctx.lineTo(x + 1.6 * s, crown);
+    ctx.lineTo(x - 1.6 * s, crown);
+    ctx.closePath();
+    return;
+  }
+  ctx.moveTo(x - 3 * s - grow * 0.6, top);
+  ctx.lineTo(x + 3 * s + grow * 0.6, top);
+  ctx.lineTo(x + 5.5 * s + grow, crown);
+  ctx.lineTo(x, y + 5.5 * s + grow * 1.4);
+  ctx.lineTo(x - 5.5 * s - grow, crown);
+  ctx.closePath();
+}
+
+/** Gem scale: a gentle twinkle, held still when motion is reduced. */
+function gemScale(age: number, x: number, still: boolean): number {
+  return still ? 1 : 1 + 0.09 * Math.sin(age * 6 + x * 0.13);
 }
 
 function drawPickups(
   ctx: CanvasRenderingContext2D,
   state: GameState,
-  pal: Palette,
+  colors: Colors,
   still: boolean,
 ): void {
   const pool = state.pickups;
   if (pool.n === 0) return;
-  for (let pass = 0; pass < 3; pass++) {
-    ctx.fillStyle = pass === 0 ? pal.ink : pass === 1 ? pal.accent : pal.card;
+  const pal = colors.pal;
+  if (colors.dark) {
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = colors.xp;
     ctx.beginPath();
     for (let i = 0; i < pool.n; i++) {
       const k = at(pool, i);
-      if (k.kind !== 'chip') continue;
-      const rx = chipWidth(k.age, k.x, still);
-      if (pass === 2) {
-        ctx.rect(k.x - rx * 0.25, k.y - 3, rx * 0.5, 6);
-        continue;
-      }
-      const grow = pass === 0 ? 1.5 : 0;
-      ctx.moveTo(k.x + rx + grow, k.y);
-      ctx.ellipse(k.x, k.y, rx + grow, 5 + grow, 0, 0, TAU);
+      if (k.kind !== 'xp') continue;
+      ctx.moveTo(k.x + 9, k.y);
+      ctx.arc(k.x, k.y, 9, 0, TAU);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    ctx.fillStyle = pass === 0 ? pal.ink : pass === 1 ? colors.xp : colors.xpLight;
+    ctx.beginPath();
+    for (let i = 0; i < pool.n; i++) {
+      const k = at(pool, i);
+      if (k.kind !== 'xp') continue;
+      gemPath(ctx, k.x, k.y, gemScale(k.age, k.x, still), pass === 0 ? 1.5 : 0, pass === 2);
     }
     ctx.fill();
   }
@@ -847,8 +949,8 @@ function drawParticles(
 ): void {
   const pool = state.particles;
   if (pool.n === 0) return;
-  for (let tint = 0; tint < 5; tint++) {
-    ctx.fillStyle = colors.fx[tint as 0 | 1 | 2 | 3 | 4];
+  for (let tint = 0; tint < colors.fx.length; tint++) {
+    ctx.fillStyle = colors.fx[tint as 0 | 1 | 2 | 3 | 4 | 5];
     ctx.beginPath();
     for (let i = 0; i < pool.n; i++) {
       const q = at(pool, i);
@@ -875,7 +977,7 @@ function drawParticles(
     if (q.kind !== 'ring') continue;
     const life = q.life / q.max;
     ctx.globalAlpha = life;
-    ctx.strokeStyle = colors.fx[q.tint as 0 | 1 | 2 | 3 | 4] ?? colors.pal.card;
+    ctx.strokeStyle = colors.fx[q.tint as 0 | 1 | 2 | 3 | 4 | 5] ?? colors.pal.card;
     ctx.beginPath();
     ctx.arc(q.x, q.y, q.size * (still ? 0.8 : 1 - life * 0.7), 0, TAU);
     ctx.stroke();
@@ -960,11 +1062,17 @@ function drawHud(
   const p = state.player;
   const current = score(state);
 
-  // Score and best, top left.
+  // Score (an XP gem beside it: gems feed it) and best, top left.
+  for (let pass = 0; pass < 3; pass++) {
+    ctx.fillStyle = pass === 0 ? pal.ink : pass === 1 ? colors.xp : colors.xpLight;
+    ctx.beginPath();
+    gemPath(ctx, 16, 14, 1, pass === 0 ? 1.5 : 0, pass === 2);
+    ctx.fill();
+  }
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.lineJoin = 'round';
-  hudText(ctx, formatScore(current), 10, 22, `20px ${DISPLAY}`, colors);
+  hudText(ctx, formatScore(current), 26, 22, `20px ${DISPLAY}`, colors);
   hudText(
     ctx,
     `HI ${formatScore(Math.max(view.high, current))}`,
