@@ -2,10 +2,27 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Arcade from './Arcade';
-import { DEFAULT_PALETTE, deriveColors, readPalette } from './render';
+import {
+  BULLET_HIT_SCALE,
+  HITBOX_R,
+  createGame,
+  fireBullet,
+  startRun,
+  type GameState,
+} from './engine';
+import { NO_PERKS } from './perks';
+import {
+  DEFAULT_PALETTE,
+  contrast,
+  deriveColors,
+  hueOf,
+  readPalette,
+  render as renderGame,
+} from './render';
 
-function fakeContext(): CanvasRenderingContext2D {
+function fakeContext(arcs?: number[][]): CanvasRenderingContext2D {
   const props: Record<string | symbol, unknown> = { measureText: () => ({ width: 10 }) };
+  if (arcs) props.arc = (x: number, y: number, r: number) => arcs.push([x, y, r]);
   return new Proxy(props, {
     get: (target, key) => (key in target ? target[key] : () => undefined),
     set: (target, key, value) => {
@@ -69,6 +86,23 @@ describe('Arcade', () => {
     expect(fireEvent.keyDown(stage, { key: 'ArrowLeft' })).toBe(false);
     expect(fireEvent.keyDown(stage, { key: 'Shift' })).toBe(false);
     expect(fireEvent.keyDown(stage, { key: 'q' })).toBe(true);
+  });
+
+  it('moves the ship for a key tap shorter than a frame', () => {
+    const arcs: number[][] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() =>
+      fakeContext(arcs)) as unknown as HTMLCanvasElement['getContext']);
+    const { stage } = setup();
+    // The ship's core is the only circle drawn at exactly the hitbox radius.
+    const shipX = (): number => arcs.filter((a) => a[2] === HITBOX_R).at(-1)![0]!;
+    start(stage);
+    advance(50);
+    const before = shipX();
+    fireEvent.keyDown(stage, { key: 'ArrowRight' });
+    fireEvent.keyUp(stage, { key: 'ArrowRight' });
+    advance(34);
+    expect(shipX()).toBeGreaterThan(before);
+    expect(shipX() - before).toBeLessThan(2);
   });
 
   it('ignores keys pressed outside the stage', () => {
@@ -204,6 +238,76 @@ describe('deriveColors', () => {
       back: '#e63a2e',
     });
     expect(new Set(ink.tints).size).toBe(3);
+  });
+
+  // The game-relevant tokens of each theme (src/ui/theme/themes.css).
+  const THEMES = {
+    'pocket-light': DEFAULT_PALETTE,
+    'pocket-dark': {
+      ...DEFAULT_PALETTE,
+      table: '#15122a',
+      card: '#fff7f8',
+      chip1: '#33e1ff',
+      chip2: '#ff3d9a',
+      accent: '#ffd23f',
+    },
+    'ink-paper': {
+      ...DEFAULT_PALETTE,
+      table: '#141414',
+      card: '#fafafa',
+      chip1: '#fafafa',
+      chip2: '#cf2e24',
+      accent: '#cf2e24',
+    },
+    midnight: {
+      ...DEFAULT_PALETTE,
+      table: '#1f3340',
+      card: '#f2efe6',
+      chip1: '#1f6db0',
+      chip2: '#c23628',
+      accent: '#f4a62a',
+    },
+  };
+
+  it.each(Object.entries(THEMES))(
+    'gives XP a hue no bullet uses that reads on the table (%s)',
+    (_name, pal) => {
+      const colors = deriveColors(pal);
+      const xp = hueOf(colors.xp);
+      expect(xp).not.toBeNull();
+      for (const tint of colors.tints) {
+        const h = hueOf(tint);
+        if (h === null) continue;
+        const apart = Math.abs(((xp! - h + 540) % 360) - 180);
+        expect(apart).toBeGreaterThanOrEqual(60);
+      }
+      expect(contrast(colors.xp, pal.table)).toBeGreaterThanOrEqual(3);
+    },
+  );
+});
+
+describe('render', () => {
+  function arcsOf(state: GameState): number[][] {
+    const arcs: number[][] = [];
+    renderGame(fakeContext(arcs), state, deriveColors(DEFAULT_PALETTE), {
+      high: 0,
+      newBestAt: null,
+      reducedMotion: true,
+      perks: NO_PERKS,
+    });
+    return arcs;
+  }
+
+  it('draws bullet cores and the ship core at their true hit radius', () => {
+    const state = startRun(createGame(3));
+    state.enemies.n = 0;
+    for (const [i, shape] of (['heart', 'chip', 'club'] as const).entries())
+      fireBullet(state, 60 + i * 60, 100, Math.PI / 2, 50, shape, 0, 4.5);
+    const arcs = arcsOf(state);
+    for (let i = 0; i < 3; i++)
+      expect(arcs).toContainEqual([60 + i * 60, 100, 4.5 * BULLET_HIT_SCALE]);
+    const p = state.player;
+    expect(arcs).toContainEqual([p.x, p.y, HITBOX_R]);
   });
 });
 

@@ -17,6 +17,7 @@ import {
   BOMB_INVULN_S,
   BULLET_HIT_SCALE,
   FOCUS_SPEED,
+  MOVE_RAMP_S,
   GRAZE_R,
   HITBOX_R,
   HIT_INVULN_S,
@@ -99,7 +100,7 @@ export const FOCUS_SHOT_DMG = 1.6;
 export const GRAZE_POINTS = 10;
 export const GRAZE_WILD = 3;
 export const KILL_WILD = 1.5;
-export const CHIP_VALUE = 50;
+export const XP_VALUE = 50;
 export const POWER_BONUS = 1000;
 export const COMBO_PER_KILL = 0.25;
 export const COMBO_HOLD_S = 2.6;
@@ -113,7 +114,7 @@ export const HIT_STOP_S = 0.12;
 export const RESTART_DELAY_S = 0.9;
 /** Bullets near the player vanish when they are hit, so a hit never chains into another. */
 export const HIT_CLEAR_R = 90;
-const CHIPS_DROPPED = { spade: 1, heart: 3, diamond: 3, club: 5, boss: 30 } as const;
+const XP_DROPPED = { spade: 1, heart: 3, diamond: 3, club: 5, boss: 30 } as const;
 
 export function createGame(seed: number, perks: DailyPerks = NO_PERKS): GameState {
   const plan = [];
@@ -128,7 +129,11 @@ export function createGame(seed: number, perks: DailyPerks = NO_PERKS): GameStat
     player: {
       x: START_X,
       y: START_Y,
+      prevX: START_X,
+      prevY: START_Y,
       vx: 0,
+      keyVX: 0,
+      keyVY: 0,
       lives: MAX_LIVES,
       power: 1,
       invuln: 0,
@@ -152,7 +157,7 @@ export function createGame(seed: number, perks: DailyPerks = NO_PERKS): GameStat
     })),
     enemies: makePool<Enemy>(MAX_ENEMIES, makeEnemy),
     pickups: makePool<Pickup>(MAX_PICKUPS, () => ({
-      kind: 'chip',
+      kind: 'xp',
       x: 0,
       y: 0,
       vx: 0,
@@ -268,6 +273,9 @@ export function step(state: GameState, input: Input, dtMs: number): GameState {
 
 function tick(state: GameState, input: Input): void {
   const dt = STEP_S;
+  const p = state.player;
+  p.prevX = p.x;
+  p.prevY = p.y;
   if (state.freeze > 0) {
     state.freeze = Math.max(0, state.freeze - dt);
     return;
@@ -296,6 +304,12 @@ function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
+/** Eases a velocity towards `target`; letting go or reversing drops it to zero first. */
+function rampSpeed(v: number, target: number, dt: number): number {
+  const from = target === 0 || v * target < 0 ? 0 : v;
+  return from + (target - from) * (1 - Math.exp(-dt / MOVE_RAMP_S));
+}
+
 function movePlayer(state: GameState, input: Input, dt: number): void {
   const p = state.player;
   p.focus = input.focus;
@@ -313,6 +327,7 @@ function movePlayer(state: GameState, input: Input, dt: number): void {
       p.x += (dx / dist) * move;
       p.y += (dy / dist) * move;
     }
+    p.keyVX = p.keyVY = 0;
   } else {
     let mx = clamp(input.moveX, -1, 1);
     let my = clamp(input.moveY, -1, 1);
@@ -321,8 +336,10 @@ function movePlayer(state: GameState, input: Input, dt: number): void {
       mx /= len;
       my /= len;
     }
-    p.x += mx * speed * dt;
-    p.y += my * speed * dt;
+    p.keyVX = rampSpeed(p.keyVX, mx * speed, dt);
+    p.keyVY = rampSpeed(p.keyVY, my * speed, dt);
+    p.x += p.keyVX * dt;
+    p.y += p.keyVY * dt;
   }
   p.x = clamp(p.x, PLAYER_MARGIN_X, WORLD_W - PLAYER_MARGIN_X);
   p.y = clamp(p.y, PLAYER_MIN_Y, PLAYER_MAX_Y);
@@ -437,11 +454,11 @@ function kill(state: GameState, i: number): void {
   addWild(state, boss ? 40 : KILL_WILD);
   burst(state, e.x, e.y, boss ? 40 : 12, KIND_TINT[e.kind], boss ? 260 : 150);
   ring(state, e.x, e.y, e.r * 2.4, KIND_TINT[e.kind]);
-  const chips = CHIPS_DROPPED[e.kind];
-  for (let c = 0; c < chips; c++) {
+  const gems = XP_DROPPED[e.kind];
+  for (let c = 0; c < gems; c++) {
     const a = random(state) * Math.PI * 2;
     const s = 40 + random(state) * 70;
-    dropPickup(state, 'chip', e.x, e.y, Math.cos(a) * s, Math.sin(a) * s - 40, boss, CHIP_VALUE);
+    dropPickup(state, 'xp', e.x, e.y, Math.cos(a) * s, Math.sin(a) * s - 40, boss, XP_VALUE);
   }
   state.powerCounter++;
   if (state.powerCounter >= state.powerEvery) {
@@ -513,7 +530,7 @@ function updateBullets(state: GameState, dt: number): boolean {
       const bx = b.x - bomb.x;
       const by = b.y - bomb.y;
       if (bx * bx + by * by < bomb.radius * bomb.radius) {
-        dropPickup(state, 'chip', b.x, b.y, b.vx * 0.2, b.vy * 0.2, true, 10);
+        dropPickup(state, 'xp', b.x, b.y, b.vx * 0.2, b.vy * 0.2, true, 10);
         release(pool, i);
         continue;
       }
@@ -625,9 +642,9 @@ function updatePickups(state: GameState, dt: number): void {
 }
 
 function collect(state: GameState, k: Pickup): void {
-  if (k.kind === 'chip') {
+  if (k.kind === 'xp') {
     state.score += k.value;
-    if (fxRandom(state) < 0.5) spawnParticle(state, 'spark', k.x, k.y, 0, -50, 0.2, 2, 2);
+    if (fxRandom(state) < 0.5) spawnParticle(state, 'spark', k.x, k.y, 0, -50, 0.2, 2, 5);
     return;
   }
   const p = state.player;

@@ -46,6 +46,7 @@ import {
 } from './engine';
 import { WALL_GAP, radial, wall } from './patterns';
 import { FULL_HOUSE_BONUS, isFullHouse, perkRows, perksSummary } from './perks';
+import { shipPosition } from './render';
 import { botInput } from './testing/bot';
 import { BANNER_S, difficultyOf, isBossWave, startWave } from './waves';
 
@@ -215,19 +216,58 @@ describe('runs', () => {
 describe('player', () => {
   it('moves at full speed, slower in focus, and normalises diagonals', () => {
     const state = arena();
+    const right = input({ moveX: 1 });
+    ticks(state, seconds(0.1), right); // up to speed
     const x0 = state.player.x;
-    ticks(state, seconds(0.5), input({ moveX: 1 }));
-    expect(state.player.x - x0).toBeCloseTo(PLAYER_SPEED * 0.5, 0);
+    ticks(state, seconds(0.4), right);
+    expect(state.player.x - x0).toBeCloseTo(PLAYER_SPEED * 0.4, 0);
+    const left = input({ moveX: -1, focus: true });
+    ticks(state, seconds(0.1), left);
     const x1 = state.player.x;
-    ticks(state, seconds(0.5), input({ moveX: -1, focus: true }));
+    ticks(state, seconds(0.5), left);
     expect(x1 - state.player.x).toBeCloseTo(FOCUS_SPEED * 0.5, 0);
     expect(state.player.focus).toBe(true);
 
     const diag = arena();
+    const upRight = input({ moveX: 1, moveY: -1 });
+    ticks(diag, seconds(0.1), upRight);
     const [dx0, dy0] = [diag.player.x, diag.player.y];
-    ticks(diag, seconds(0.3), input({ moveX: 1, moveY: -1 }));
+    ticks(diag, seconds(0.3), upRight);
     const moved = Math.hypot(diag.player.x - dx0, diag.player.y - dy0);
     expect(moved).toBeCloseTo(PLAYER_SPEED * 0.3, 0);
+  });
+
+  it('eases up to speed so taps make fine adjustments, and stops dead on release', () => {
+    const state = arena();
+    const p = state.player;
+    const x0 = p.x;
+    ticks(state, 1, input({ moveX: 1 }));
+    expect(p.x - x0).toBeGreaterThan(0);
+    expect(p.x - x0).toBeLessThan(1);
+    ticks(state, seconds(0.1) - 1, input({ moveX: 1 }));
+    expect(p.keyVX).toBeGreaterThanOrEqual(PLAYER_SPEED * 0.95);
+    const x1 = p.x;
+    ticks(state, 1);
+    expect(p.x).toBe(x1);
+    expect(p.keyVX).toBe(0);
+    // Reversing starts from rest too, never sliding the old way.
+    ticks(state, seconds(0.1), input({ moveX: 1 }));
+    const x2 = p.x;
+    ticks(state, 1, input({ moveX: -1 }));
+    expect(p.x).toBeLessThan(x2);
+    expect(x2 - p.x).toBeLessThan(1);
+  });
+
+  it('records the position before each tick, for drawing between ticks', () => {
+    const state = arena();
+    ticks(state, seconds(0.1), input({ moveX: 1 }));
+    const p = state.player;
+    expect(p.prevX).toBeLessThan(p.x);
+    const [drawX] = shipPosition(state);
+    expect(drawX).toBeGreaterThanOrEqual(p.prevX);
+    expect(drawX).toBeLessThanOrEqual(p.x);
+    state.acc = STEP_S / 2;
+    expect(shipPosition(state)[0]).toBeCloseTo((p.prevX + p.x) / 2, 6);
   });
 
   it('stays on the lower table', () => {
@@ -352,7 +392,7 @@ describe('hits, grazes and the Wild Card', () => {
     expect(state.score).toBe(before + 1000);
   });
 
-  it('the Wild Card clears every bullet into chips and grants invulnerability', () => {
+  it('the Wild Card clears every bullet into XP and grants invulnerability', () => {
     const state = arena();
     const p = state.player;
     for (let i = 0; i < 40; i++) place(state, 20 + i * 7, 40 + (i % 5) * 30, 0, 10);
@@ -367,16 +407,16 @@ describe('hits, grazes and the Wild Card', () => {
     expect(p.invuln).toBeGreaterThan(BOMB_INVULN_S - 0.1);
     ticks(state, seconds(1));
     expect(state.bullets.n).toBe(0);
-    // The converted chips fly to the player and pay out.
+    // The converted XP flies to the player and pays out.
     expect(state.pickups.n + state.score).toBeGreaterThan(0);
     ticks(state, seconds(2));
     expect(state.score).toBeGreaterThan(0);
   });
 
-  it('chips drift down normally and are pulled in while focusing', () => {
+  it('XP drifts down normally and is pulled in while focusing', () => {
     const state = arena();
     const p = state.player;
-    dropPickup(state, 'chip', p.x + 80, p.y - 80, 0, 0, false, 50);
+    dropPickup(state, 'xp', p.x + 80, p.y - 80, 0, 0, false, 50);
     ticks(state, seconds(0.5));
     expect(state.score).toBe(0);
     ticks(state, seconds(1.5), input({ focus: true }));
@@ -444,7 +484,7 @@ describe('waves and The Dealer', () => {
     expect(findBoss(state)).not.toBeNull();
   });
 
-  it('changes phase at the HP thresholds, clearing bullets into chips', () => {
+  it('changes phase at the HP thresholds, clearing bullets into XP', () => {
     expect([phaseFor(100, 100), phaseFor(66, 100), phaseFor(33, 100)]).toEqual([0, 1, 2]);
     const state = arena();
     const boss = spawnBoss(state)!;
@@ -492,7 +532,11 @@ describe('fairness', () => {
       const state = startRun(createGame(seed));
       const inp = input();
       while (state.time < 120 && state.status === 'running') {
+        const before = enemies(state).map((e) => ({ e, x: e.x, y: e.y, age: e.age }));
         step(state, botInput(state, inp), TICK_MS);
+        const alive = new Set(enemies(state));
+        // Enemies gone this tick (a reused pool slot restarts its age).
+        const gone = before.filter(({ e, age }) => !alive.has(e) || e.age < age);
         for (const e of enemies(state)) {
           if (e.warn > 0 && !warnStart.has(e)) warnStart.set(e, state.time);
           if (e.warn <= 0 && warnStart.has(e)) {
@@ -503,9 +547,11 @@ describe('fairness', () => {
         for (const b of state.bullets.items.slice(0, state.bullets.n)) {
           if (!b.aimed || b.age > STEP_S * 1.5) continue;
           // Some enemy right by the new bullet must have just finished a full telegraph. (Skipped
-          // when the shooter was destroyed in the same tick.)
-          const nearby = enemies(state).filter((e) => Math.hypot(e.x - b.x, e.y - b.y) < 45);
-          if (nearby.length === 0) continue;
+          // when an enemy beside it was destroyed in the same tick: that may have been the
+          // shooter, and a neighbour in its formation would wrongly be held to account.)
+          const near = (x: number, y: number): boolean => Math.hypot(x - b.x, y - b.y) < 45;
+          const nearby = enemies(state).filter((e) => near(e.x, e.y));
+          if (nearby.length === 0 || gone.some((g) => near(g.x, g.y))) continue;
           aimedSeen++;
           const telegraphed = nearby.some((e) => {
             const w = lastWarn.get(e);

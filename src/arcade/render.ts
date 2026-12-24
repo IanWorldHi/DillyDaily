@@ -4,10 +4,11 @@ import { drawHero } from './hero';
 import { perkRows, type DailyPerks } from './perks';
 import { BANNER_S, isBossWave } from './waves';
 import {
+  BULLET_HIT_SCALE,
   GRAZE_R,
-  HITBOX_R,
   MAX_COMBO,
   MAX_POWER,
+  STEP_S,
   WILD_MAX,
   WORLD_H,
   WORLD_W,
@@ -103,8 +104,12 @@ export interface Colors {
   dark: boolean;
   /** Bullet tints 0-2, lifted towards white on dark tables so they read. */
   tints: [string, string, string];
-  /** Particle tints 0-4 (bullet tints, card, title). */
-  fx: [string, string, string, string, string];
+  /** Particle tints 0-5 (bullet tints, card, title, XP). */
+  fx: [string, string, string, string, string, string];
+  /** XP gems: a hue no bullet uses, so pickups never read as projectiles. */
+  xp: string;
+  /** The gem's light facet. */
+  xpLight: string;
   rim: string;
   /** Pip colours for card bullets (a tint, unless it matches the card). */
   pips: [string, string, string];
@@ -144,10 +149,68 @@ function readable(color: string, table: string, card: string): string {
   return out;
 }
 
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const la = luminance(a);
   const lb = luminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Reads '#rrggbb' or the 'rgb(r, g, b)' that mix() returns. */
+function parseColor(color: string): [number, number, number] | null {
+  const hex = parseHex(color);
+  if (hex) return hex;
+  const m = /^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/i.exec(color.trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** Hue in degrees, or null for greys (too little chroma to have a hue worth avoiding). */
+export function hueOf(color: string): number | null {
+  const rgb = parseColor(color);
+  if (!rgb) return null;
+  const [r, g, b] = rgb;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d < 50) return null;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+function hslHex(h: number, s: number, l: number): string {
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number): string => {
+    const k = (n + h / 30) % 12;
+    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(c * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+/**
+ * The XP colour: the middle of the widest hue gap between the bullet tints (so it is as far from
+ * every bullet as the palette allows), then lightened or darkened until it reads on the table.
+ */
+export function xpColor(tints: readonly string[], table: string): string {
+  const hues = tints.map(hueOf).filter((h): h is number => h !== null);
+  hues.sort((a, b) => a - b);
+  let hue = 190;
+  let widest = -1;
+  hues.forEach((h, i) => {
+    const gap = (hues[i + 1] ?? (hues[0] ?? 0) + 360) - h;
+    if (gap > widest) {
+      widest = gap;
+      hue = (h + gap / 2) % 360;
+    }
+  });
+  const dark = luminance(table) < 0.2;
+  let l = dark ? 0.6 : 0.5;
+  let out = hslHex(hue, 0.8, l);
+  while (contrast(out, table) < 3 && l > 0.15 && l < 0.85) {
+    l += dark ? 0.05 : -0.05;
+    out = hslHex(hue, 0.8, l);
+  }
+  return out;
 }
 
 export function deriveColors(pal: Palette): Colors {
@@ -157,11 +220,14 @@ export function deriveColors(pal: Palette): Colors {
   // On ink-paper chip 2 and accent are the same red: "gold" becomes a grey between card and table.
   if (tints[2] === tints[0]) tints[2] = mix(pal.card, pal.table, 0.4);
   if (tints[1] === tints[0] || tints[1] === tints[2]) tints[1] = mix(pal.card, pal.table, 0.15);
+  const xp = xpColor(tints, pal.table);
   return {
     pal,
     dark,
     tints,
-    fx: [tints[0], tints[1], tints[2], pal.card, pal.title],
+    fx: [tints[0], tints[1], tints[2], pal.card, pal.title, xp],
+    xp,
+    xpLight: mix(xp, '#ffffff', 0.6),
     rim: pal.ink,
     pips: tints.map((t) => (t === pal.card ? pal.ink : t)) as [string, string, string],
     track: dark ? mix(pal.table, pal.card, 0.2) : pal.stat,
@@ -207,7 +273,7 @@ export function render(
     drawTitle(ctx, colors, view);
     return;
   }
-  drawPickups(ctx, state, pal, still);
+  drawPickups(ctx, state, colors, still);
   drawShots(ctx, state, colors);
   drawEnemies(ctx, state, colors, still);
   drawBomb(ctx, state, colors);
@@ -320,11 +386,56 @@ function clubPath(
 // ---------------------------------------------------------------------------------------------
 // Bullets: drawn in batched passes (glow, outline, body, core) so each pass is one fill call.
 
+/**
+ * Appends a spike whose base is centred on (bx, by), pointing along (dx, dy). The winding matches
+ * heartPath's (clockwise on screen), so where the base overlaps the heart it fills, not cancels.
+ */
+function spike(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  by: number,
+  dx: number,
+  dy: number,
+  len: number,
+  hw: number,
+): void {
+  const d = Math.hypot(dx, dy);
+  const ux = dx / d;
+  const uy = dy / d;
+  ctx.moveTo(bx + uy * hw, by - ux * hw);
+  ctx.lineTo(bx + ux * len, by + uy * len);
+  ctx.lineTo(bx - uy * hw, by + ux * hw);
+  ctx.closePath();
+}
+
+/** A heart bullet: devil horns and side thorns, so it never reads as a life to collect. */
+function thornyHeartPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  grow: number,
+): void {
+  heartPath(ctx, x, y, r + grow);
+  for (let side = -1; side <= 1; side += 2) {
+    spike(ctx, x + side * 0.5 * r, y - 0.8 * r, side * 0.4, -1, 0.65 * r + grow, 0.2 * r + grow);
+    spike(ctx, x + side * 0.9 * r, y + 0.05 * r, side, 0.35, 0.45 * r + grow, 0.18 * r + grow);
+  }
+}
+
+/** The jagged crack down a heart bullet: a broken heart hurts. */
+function crackPath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.moveTo(x, y - 0.45 * r);
+  ctx.lineTo(x - 0.28 * r, y - 0.05 * r);
+  ctx.lineTo(x + 0.22 * r, y + 0.3 * r);
+  ctx.lineTo(x - 0.1 * r, y + 0.72 * r);
+}
+
 function bulletPath(ctx: CanvasRenderingContext2D, b: Bullet, grow: number): void {
   const r = b.r + grow;
   switch (b.shape) {
     case 'heart':
-      heartPath(ctx, b.x, b.y, r * 1.05);
+      thornyHeartPath(ctx, b.x, b.y, b.r * 1.05, grow * 1.05);
       return;
     case 'club':
       clubPath(ctx, b.x, b.y, b.r * 1.05, grow);
@@ -397,7 +508,8 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
     ctx.fill();
   }
 
-  // Card bodies, then every bright core in one pass.
+  // Card bodies, then every bright core in one pass. A core is exactly the bullet's hit circle,
+  // so the rule on screen is the real one: you are hit when your ship's core touches a core.
   ctx.fillStyle = pal.card;
   ctx.beginPath();
   for (let i = 0; i < n; i++) {
@@ -406,10 +518,9 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
       bulletPath(ctx, b, 0);
       continue;
     }
-    const cr = b.r * (b.shape === 'club' ? 0.3 : 0.42);
-    const cy = b.shape === 'heart' ? b.y - b.r * 0.2 : b.shape === 'club' ? b.y - b.r * 0.1 : b.y;
-    ctx.moveTo(b.x + cr, cy);
-    ctx.arc(b.x, cy, cr, 0, TAU);
+    const cr = b.r * BULLET_HIT_SCALE;
+    ctx.moveTo(b.x + cr, b.y);
+    ctx.arc(b.x, b.y, cr, 0, TAU);
   }
   ctx.fill();
 
@@ -420,7 +531,7 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
     for (let i = 0; i < n; i++) {
       const b = at(pool, i);
       if (b.tint !== t || b.shape !== 'card') continue;
-      const p = b.r * 0.55;
+      const p = b.r * BULLET_HIT_SCALE;
       ctx.moveTo(b.x, b.y - p);
       ctx.lineTo(b.x + p * 0.7, b.y);
       ctx.lineTo(b.x, b.y + p);
@@ -429,6 +540,16 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState, colors: Co
     }
     ctx.fill();
   }
+
+  // Cracks over the heart bullets, in one stroke.
+  ctx.strokeStyle = colors.rim;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const b = at(pool, i);
+    if (b.shape === 'heart') crackPath(ctx, b.x, b.y, b.r * 1.05);
+  }
+  ctx.stroke();
 }
 
 function drawShots(ctx: CanvasRenderingContext2D, state: GameState, colors: Colors): void {
@@ -708,6 +829,16 @@ function drawDealer(
 // ---------------------------------------------------------------------------------------------
 // Player, pickups, bomb, particles, popups
 
+/**
+ * Where to draw the ship: between its last two ticks, by how far the clock has run into the next
+ * one, so it glides on any refresh rate instead of stepping at the 120 Hz tick.
+ */
+export function shipPosition(state: GameState): [number, number] {
+  const p = state.player;
+  const t = Math.min(1, state.acc / STEP_S);
+  return [p.prevX + (p.x - p.prevX) * t, p.prevY + (p.y - p.prevY) * t];
+}
+
 function drawPlayer(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -720,6 +851,7 @@ function drawPlayer(
   const blinking = p.invuln > 0 && !state.bomb.active && p.invuln < 2.3;
   if (blinking && !still && Math.floor(state.time * 14) % 2 === 0) return;
   if (blinking && still) ctx.globalAlpha = 0.45;
+  const [x, y] = shipPosition(state);
 
   if (p.focus) {
     ctx.strokeStyle = pal.title;
@@ -728,15 +860,15 @@ function drawPlayer(
     ctx.setLineDash([4, 4]);
     ctx.lineDashOffset = still ? 0 : -state.time * 20;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, GRAZE_R, 0, TAU);
+    ctx.arc(x, y, GRAZE_R, 0, TAU);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = blinking && still ? 0.45 : 1;
   }
   drawHero(
     ctx,
-    p.x,
-    p.y,
+    x,
+    y,
     {
       bank: Math.max(-0.35, Math.min(0.35, p.vx / 500)),
       time: still ? 0 : state.time,
@@ -745,46 +877,73 @@ function drawPlayer(
     },
     pal,
   );
-  if (p.focus) {
-    ctx.fillStyle = pal.ink;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, HITBOX_R + 1.8, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = pal.card;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, HITBOX_R, 0, TAU);
-    ctx.fill();
-  }
   ctx.globalAlpha = 1;
 }
 
-/** Half-width of a spinning chip: pickups flip like coins so they never read as bullets. */
-function chipWidth(age: number, x: number, still: boolean): number {
-  return still ? 5 : 5.5 * Math.max(0.25, Math.abs(Math.cos(age * 7 + x * 0.13)));
+/**
+ * Appends an XP gem centred on (x, y): a cut jewel with a flat crown and a pointed base, a shape
+ * no bullet has. `grow` widens it for the outline pass; `facet` draws only the light top face.
+ */
+function gemPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  grow: number,
+  facet: boolean,
+): void {
+  const top = y - 4.5 * s - grow;
+  const crown = y - 1.5 * s;
+  if (facet) {
+    ctx.moveTo(x - 3 * s, y - 4.5 * s);
+    ctx.lineTo(x + 3 * s, y - 4.5 * s);
+    ctx.lineTo(x + 1.6 * s, crown);
+    ctx.lineTo(x - 1.6 * s, crown);
+    ctx.closePath();
+    return;
+  }
+  ctx.moveTo(x - 3 * s - grow * 0.6, top);
+  ctx.lineTo(x + 3 * s + grow * 0.6, top);
+  ctx.lineTo(x + 5.5 * s + grow, crown);
+  ctx.lineTo(x, y + 5.5 * s + grow * 1.4);
+  ctx.lineTo(x - 5.5 * s - grow, crown);
+  ctx.closePath();
+}
+
+/** Gem scale: a gentle twinkle, held still when motion is reduced. */
+function gemScale(age: number, x: number, still: boolean): number {
+  return still ? 1 : 1 + 0.09 * Math.sin(age * 6 + x * 0.13);
 }
 
 function drawPickups(
   ctx: CanvasRenderingContext2D,
   state: GameState,
-  pal: Palette,
+  colors: Colors,
   still: boolean,
 ): void {
   const pool = state.pickups;
   if (pool.n === 0) return;
-  for (let pass = 0; pass < 3; pass++) {
-    ctx.fillStyle = pass === 0 ? pal.ink : pass === 1 ? pal.accent : pal.card;
+  const pal = colors.pal;
+  if (colors.dark) {
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = colors.xp;
     ctx.beginPath();
     for (let i = 0; i < pool.n; i++) {
       const k = at(pool, i);
-      if (k.kind !== 'chip') continue;
-      const rx = chipWidth(k.age, k.x, still);
-      if (pass === 2) {
-        ctx.rect(k.x - rx * 0.25, k.y - 3, rx * 0.5, 6);
-        continue;
-      }
-      const grow = pass === 0 ? 1.5 : 0;
-      ctx.moveTo(k.x + rx + grow, k.y);
-      ctx.ellipse(k.x, k.y, rx + grow, 5 + grow, 0, 0, TAU);
+      if (k.kind !== 'xp') continue;
+      ctx.moveTo(k.x + 9, k.y);
+      ctx.arc(k.x, k.y, 9, 0, TAU);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    ctx.fillStyle = pass === 0 ? pal.ink : pass === 1 ? colors.xp : colors.xpLight;
+    ctx.beginPath();
+    for (let i = 0; i < pool.n; i++) {
+      const k = at(pool, i);
+      if (k.kind !== 'xp') continue;
+      gemPath(ctx, k.x, k.y, gemScale(k.age, k.x, still), pass === 0 ? 1.5 : 0, pass === 2);
     }
     ctx.fill();
   }
@@ -847,8 +1006,8 @@ function drawParticles(
 ): void {
   const pool = state.particles;
   if (pool.n === 0) return;
-  for (let tint = 0; tint < 5; tint++) {
-    ctx.fillStyle = colors.fx[tint as 0 | 1 | 2 | 3 | 4];
+  for (let tint = 0; tint < colors.fx.length; tint++) {
+    ctx.fillStyle = colors.fx[tint as 0 | 1 | 2 | 3 | 4 | 5];
     ctx.beginPath();
     for (let i = 0; i < pool.n; i++) {
       const q = at(pool, i);
@@ -875,7 +1034,7 @@ function drawParticles(
     if (q.kind !== 'ring') continue;
     const life = q.life / q.max;
     ctx.globalAlpha = life;
-    ctx.strokeStyle = colors.fx[q.tint as 0 | 1 | 2 | 3 | 4] ?? colors.pal.card;
+    ctx.strokeStyle = colors.fx[q.tint as 0 | 1 | 2 | 3 | 4 | 5] ?? colors.pal.card;
     ctx.beginPath();
     ctx.arc(q.x, q.y, q.size * (still ? 0.8 : 1 - life * 0.7), 0, TAU);
     ctx.stroke();
@@ -960,11 +1119,17 @@ function drawHud(
   const p = state.player;
   const current = score(state);
 
-  // Score and best, top left.
+  // Score (an XP gem beside it: gems feed it) and best, top left.
+  for (let pass = 0; pass < 3; pass++) {
+    ctx.fillStyle = pass === 0 ? pal.ink : pass === 1 ? colors.xp : colors.xpLight;
+    ctx.beginPath();
+    gemPath(ctx, 16, 14, 1, pass === 0 ? 1.5 : 0, pass === 2);
+    ctx.fill();
+  }
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.lineJoin = 'round';
-  hudText(ctx, formatScore(current), 10, 22, `20px ${DISPLAY}`, colors);
+  hudText(ctx, formatScore(current), 26, 22, `20px ${DISPLAY}`, colors);
   hudText(
     ctx,
     `HI ${formatScore(Math.max(view.high, current))}`,

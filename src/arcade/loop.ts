@@ -96,6 +96,8 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
   let destroyed = false;
 
   const held: Record<Dir, boolean> = { left: false, right: false, up: false, down: false };
+  // Directions pressed since the last tick ran: a tap shorter than a frame still moves the ship.
+  const tapped: Record<Dir, boolean> = { left: false, right: false, up: false, down: false };
   let shiftFocus = false;
   let mouseFocus = false;
   const touches = new Set<number>();
@@ -182,9 +184,17 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     return state.status === 'running' || (state.status === 'over' && state.overTime < OVER_ANIM_S);
   }
 
+  function pressed(dir: Dir): number {
+    return held[dir] || tapped[dir] ? 1 : 0;
+  }
+
+  function clearTaps(): void {
+    tapped.left = tapped.right = tapped.up = tapped.down = false;
+  }
+
   function buildInput(): Input {
-    input.moveX = (held.right ? 1 : 0) - (held.left ? 1 : 0);
-    input.moveY = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+    input.moveX = pressed('right') - pressed('left');
+    input.moveY = pressed('down') - pressed('up');
     input.focus = shiftFocus || mouseFocus || touches.size >= 2;
     input.pointer = dragId !== null && touches.size < 2;
     return input;
@@ -196,8 +206,11 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
     const dt = lastTime === null ? 0 : now - lastTime;
     lastTime = now;
     const wasRunning = state.status === 'running';
+    const clock = state.time;
     step(state, buildInput(), dt);
     input.bomb = false;
+    // Keep a tap until a tick has used it (a fast display can draw frames with no tick).
+    if (state.time !== clock || state.status !== 'running') clearTaps();
     if (bestAtStart > 0 && newBestAt === null && score(state) > bestAtStart) newBestAt = state.time;
     if (wasRunning && state.status === 'over') report();
     announceEvents();
@@ -218,6 +231,7 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
 
   function releaseAll(): void {
     held.left = held.right = held.up = held.down = false;
+    clearTaps();
     shiftFocus = false;
     mouseFocus = false;
     touches.clear();
@@ -278,6 +292,7 @@ export function createArcade(options: ArcadeOptions): ArcadeController {
       const dir = DIRS[key];
       if (dir) {
         held[dir] = true;
+        tapped[dir] = true;
         return true;
       }
       if (key === 'shift') {

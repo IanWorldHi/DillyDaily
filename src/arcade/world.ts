@@ -32,6 +32,11 @@ export const TELEGRAPH_S = 0.5;
 
 export const PLAYER_SPEED = 175;
 export const FOCUS_SPEED = 72;
+/**
+ * Keyboard speed eases up with this time constant (95% after three), so a tap nudges the ship
+ * a fraction of a pixel for fine dodging; letting go stops it at once.
+ */
+export const MOVE_RAMP_S = 0.025;
 /** The ship stays in the lower part of the table, below where enemies enter. */
 export const PLAYER_MIN_Y = 140;
 export const PLAYER_MAX_Y = WORLD_H - 18;
@@ -136,7 +141,7 @@ export interface Enemy {
 }
 
 export interface Pickup {
-  kind: 'chip' | 'power';
+  kind: 'xp' | 'power';
   x: number;
   y: number;
   vx: number;
@@ -156,7 +161,7 @@ export interface Particle {
   life: number;
   max: number;
   size: number;
-  /** 0-2 bullet tints, 3 card, 4 ink-ish (renderer decides). */
+  /** 0-2 bullet tints, 3 card, 4 ink-ish, 5 XP (renderer decides). */
   tint: number;
   rot: number;
   vr: number;
@@ -186,7 +191,14 @@ export interface Group {
 export interface Player {
   x: number;
   y: number;
+  /** Position before the latest tick, so the ship can be drawn between ticks. */
+  prevX: number;
+  prevY: number;
+  /** Smoothed horizontal speed, for the ship's bank. */
   vx: number;
+  /** Keyboard velocity, px/s per axis (ramps up; zero when the keys are let go). */
+  keyVX: number;
+  keyVY: number;
   lives: number;
   power: number;
   invuln: number;
@@ -462,13 +474,13 @@ export function dropPickup(
   p.value = value;
 }
 
-/** Turns bullets inside `radius` of (x, y) into chips (or just sparks when `chips` is false). */
+/** Turns bullets inside `radius` of (x, y) into XP (or just sparks when `xp` is false). */
 export function convertBullets(
   state: GameState,
   x: number,
   y: number,
   radius: number,
-  chips: boolean,
+  xp: boolean,
 ): number {
   const pool = state.bullets;
   const r2 = radius * radius;
@@ -478,7 +490,7 @@ export function convertBullets(
     const dx = b.x - x;
     const dy = b.y - y;
     if (dx * dx + dy * dy > r2) continue;
-    if (chips) dropPickup(state, 'chip', b.x, b.y, b.vx * 0.2, b.vy * 0.2, true, 10);
+    if (xp) dropPickup(state, 'xp', b.x, b.y, b.vx * 0.2, b.vy * 0.2, true, 10);
     if (converted % 3 === 0) spawnParticle(state, 'spark', b.x, b.y, 0, -20, 0.25, 2, b.tint);
     release(pool, i);
     converted++;
