@@ -100,11 +100,6 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
               }}
               onClick={() => onSelect(game.id)}
               onDoubleClick={() => openGame(game.url)}
-              // Hovering picks a card. Only the card art lifts (the button stays put), so the
-              // pointer can't slip onto a neighbour as the card rises and make them flicker.
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse' && !selected) onSelect(game.id);
-              }}
               onKeyDown={onKeyDown}
             >
               <span

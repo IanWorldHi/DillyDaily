@@ -69,17 +69,21 @@ describe('Hand view', () => {
     expect(krillion).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('selects a card when the mouse hovers it', async () => {
+  it('keeps the clicked card selected while the mouse hovers others', async () => {
     await seed({ settings: { dailies: ['wordle', 'krillion', 'geoguessr'] } });
     const user = userEvent.setup();
     const hand = await renderHand();
-    const [wordle, , geo] = within(hand).getAllByRole('tab');
-    expect(wordle).toHaveAttribute('aria-selected', 'true');
+    const [wordle, krillion, geo] = within(hand).getAllByRole('tab');
 
+    await user.click(krillion!);
     await user.hover(geo!);
+    await user.hover(wordle!);
+    expect(krillion).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: /Krillion/ })).toBeInTheDocument();
+
+    await user.click(geo!);
     expect(geo).toHaveAttribute('aria-selected', 'true');
-    expect(wordle).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByRole('tabpanel', { name: /GeoGuessr/ })).toBeInTheDocument();
+    expect(krillion).toHaveAttribute('aria-selected', 'false');
   });
 
   it('opens the game in a new tab on double-click', async () => {
