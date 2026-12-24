@@ -14,7 +14,8 @@ import './views.css';
 export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKey }) {
   const { settings, results } = snapshot;
   const panelId = useId();
-  const [picked, setPicked] = useState<string | null>(null);
+  // undefined: not chosen yet (use the default pick); null: the player unselected every card.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
 
   const cards: HandCard[] = trackedGames(settings).map((game) => ({
     game,
@@ -56,8 +57,9 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
   );
   // Default pick: the first card still to play, else the first card.
   const selected =
-    cards.find((c) => c.game.id === picked) ?? cards.find((c) => !c.result) ?? cards[0];
-  if (!selected) return null; // unreachable: cards is non-empty here
+    picked === null
+      ? null
+      : (cards.find((c) => c.game.id === picked) ?? cards.find((c) => !c.result) ?? cards[0]);
   const tabBase = `${panelId}-hand`;
 
   return (
@@ -83,19 +85,25 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
       </div>
       <Hand
         cards={cards}
-        selectedId={selected.game.id}
+        selectedId={selected?.game.id ?? null}
         onSelect={setPicked}
         panelId={panelId}
         idBase={tabBase}
       />
-      <DetailPanel
-        id={panelId}
-        labelledBy={handTabId(tabBase, selected.game.id)}
-        game={selected.game}
-        today={selected.result}
-        results={results}
-        todayKey={today}
-      />
+      {selected ? (
+        <DetailPanel
+          id={panelId}
+          labelledBy={handTabId(tabBase, selected.game.id)}
+          game={selected.game}
+          today={selected.result}
+          results={results}
+          todayKey={today}
+        />
+      ) : (
+        <Panel id={panelId} className="dd-view-card">
+          <p>Pick a card to see today’s score, your streak and how you compare.</p>
+        </Panel>
+      )}
       <PasteBox games={allGames(settings)} />
     </>
   );

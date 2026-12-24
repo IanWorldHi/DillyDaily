@@ -13,8 +13,10 @@ export interface HandCard {
 
 interface Props {
   cards: HandCard[];
-  selectedId: string;
-  onSelect: (gameId: string) => void;
+  /** null when the player has unselected every card. */
+  selectedId: string | null;
+  /** null unselects. */
+  onSelect: (gameId: string | null) => void;
   panelId: string;
   /** Prefix for the card tab ids (see handTabId), so the panel can point back at its tab. */
   idBase: string;
@@ -89,7 +91,7 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
               aria-selected={selected}
               aria-controls={panelId}
               aria-label={`${game.name}: ${status}`}
-              tabIndex={selected ? 0 : -1}
+              tabIndex={(selectedId === null ? i === 0 : selected) ? 0 : -1}
               className={selected ? 'dd-hand__slot dd-hand__slot--selected' : 'dd-hand__slot'}
               style={{
                 left: pose.x,
@@ -98,8 +100,15 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
                 zIndex: selected ? cards.length + 1 : i + 1,
                 transform: `translateY(${pose.y}px) rotate(${pose.rotate}deg)`,
               }}
-              onClick={() => onSelect(game.id)}
-              onDoubleClick={() => openGame(game.url)}
+              onClick={(e) => {
+                // Clicking the selected card again unselects it. The second click of a
+                // double-click (detail 2) is left to onDoubleClick.
+                if (e.detail < 2) onSelect(selected ? null : game.id);
+              }}
+              onDoubleClick={() => {
+                onSelect(game.id);
+                openGame(game.url);
+              }}
               onKeyDown={onKeyDown}
             >
               <span

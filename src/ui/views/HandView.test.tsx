@@ -86,6 +86,26 @@ describe('Hand view', () => {
     expect(krillion).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('unselects the selected card when it is clicked again', async () => {
+    await seed({ settings: { dailies: ['wordle', 'krillion'] } });
+    const user = userEvent.setup();
+    const hand = await renderHand();
+    const [wordle, krillion] = within(hand).getAllByRole('tab');
+    expect(wordle).toHaveAttribute('aria-selected', 'true');
+
+    await user.click(wordle!);
+    expect(wordle).toHaveAttribute('aria-selected', 'false');
+    expect(krillion).toHaveAttribute('aria-selected', 'false');
+    expect(screen.queryByRole('tabpanel', { name: /Wordle/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Pick a card/)).toBeInTheDocument();
+    // The hand stays reachable by keyboard with nothing selected.
+    expect(wordle).toHaveAttribute('tabindex', '0');
+
+    await user.click(krillion!);
+    expect(krillion).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: /Krillion/ })).toBeInTheDocument();
+  });
+
   it('opens the game in a new tab on double-click', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await seed({
@@ -110,6 +130,8 @@ describe('Hand view', () => {
     const hand = await renderHand();
     const [krillion, noLink] = within(hand).getAllByRole('tab');
 
+    // Krillion starts selected: a double-click opens it without unselecting it.
+    expect(krillion).toHaveAttribute('aria-selected', 'true');
     await user.dblClick(krillion!);
     expect(krillion).toHaveAttribute('aria-selected', 'true');
     expect(open).toHaveBeenCalledWith('https://krillion.io', '_blank', 'noopener,noreferrer');
