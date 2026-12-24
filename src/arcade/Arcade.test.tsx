@@ -88,6 +88,23 @@ describe('Arcade', () => {
     expect(fireEvent.keyDown(stage, { key: 'q' })).toBe(true);
   });
 
+  it('moves the ship for a key tap shorter than a frame', () => {
+    const arcs: number[][] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() =>
+      fakeContext(arcs)) as unknown as HTMLCanvasElement['getContext']);
+    const { stage } = setup();
+    // The ship's core is the only circle drawn at exactly the hitbox radius.
+    const shipX = (): number => arcs.filter((a) => a[2] === HITBOX_R).at(-1)![0]!;
+    start(stage);
+    advance(50);
+    const before = shipX();
+    fireEvent.keyDown(stage, { key: 'ArrowRight' });
+    fireEvent.keyUp(stage, { key: 'ArrowRight' });
+    advance(34);
+    expect(shipX()).toBeGreaterThan(before);
+    expect(shipX() - before).toBeLessThan(2);
+  });
+
   it('ignores keys pressed outside the stage', () => {
     const { onRunEnd } = setup();
     const other = document.createElement('button');

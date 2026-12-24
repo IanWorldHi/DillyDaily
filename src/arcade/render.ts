@@ -8,6 +8,7 @@ import {
   GRAZE_R,
   MAX_COMBO,
   MAX_POWER,
+  STEP_S,
   WILD_MAX,
   WORLD_H,
   WORLD_W,
@@ -828,6 +829,16 @@ function drawDealer(
 // ---------------------------------------------------------------------------------------------
 // Player, pickups, bomb, particles, popups
 
+/**
+ * Where to draw the ship: between its last two ticks, by how far the clock has run into the next
+ * one, so it glides on any refresh rate instead of stepping at the 120 Hz tick.
+ */
+export function shipPosition(state: GameState): [number, number] {
+  const p = state.player;
+  const t = Math.min(1, state.acc / STEP_S);
+  return [p.prevX + (p.x - p.prevX) * t, p.prevY + (p.y - p.prevY) * t];
+}
+
 function drawPlayer(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -840,6 +851,7 @@ function drawPlayer(
   const blinking = p.invuln > 0 && !state.bomb.active && p.invuln < 2.3;
   if (blinking && !still && Math.floor(state.time * 14) % 2 === 0) return;
   if (blinking && still) ctx.globalAlpha = 0.45;
+  const [x, y] = shipPosition(state);
 
   if (p.focus) {
     ctx.strokeStyle = pal.title;
@@ -848,15 +860,15 @@ function drawPlayer(
     ctx.setLineDash([4, 4]);
     ctx.lineDashOffset = still ? 0 : -state.time * 20;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, GRAZE_R, 0, TAU);
+    ctx.arc(x, y, GRAZE_R, 0, TAU);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = blinking && still ? 0.45 : 1;
   }
   drawHero(
     ctx,
-    p.x,
-    p.y,
+    x,
+    y,
     {
       bank: Math.max(-0.35, Math.min(0.35, p.vx / 500)),
       time: still ? 0 : state.time,

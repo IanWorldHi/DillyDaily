@@ -17,6 +17,7 @@ import {
   BOMB_INVULN_S,
   BULLET_HIT_SCALE,
   FOCUS_SPEED,
+  MOVE_RAMP_S,
   GRAZE_R,
   HITBOX_R,
   HIT_INVULN_S,
@@ -128,7 +129,11 @@ export function createGame(seed: number, perks: DailyPerks = NO_PERKS): GameStat
     player: {
       x: START_X,
       y: START_Y,
+      prevX: START_X,
+      prevY: START_Y,
       vx: 0,
+      keyVX: 0,
+      keyVY: 0,
       lives: MAX_LIVES,
       power: 1,
       invuln: 0,
@@ -268,6 +273,9 @@ export function step(state: GameState, input: Input, dtMs: number): GameState {
 
 function tick(state: GameState, input: Input): void {
   const dt = STEP_S;
+  const p = state.player;
+  p.prevX = p.x;
+  p.prevY = p.y;
   if (state.freeze > 0) {
     state.freeze = Math.max(0, state.freeze - dt);
     return;
@@ -296,6 +304,12 @@ function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
+/** Eases a velocity towards `target`; letting go or reversing drops it to zero first. */
+function rampSpeed(v: number, target: number, dt: number): number {
+  const from = target === 0 || v * target < 0 ? 0 : v;
+  return from + (target - from) * (1 - Math.exp(-dt / MOVE_RAMP_S));
+}
+
 function movePlayer(state: GameState, input: Input, dt: number): void {
   const p = state.player;
   p.focus = input.focus;
@@ -313,6 +327,7 @@ function movePlayer(state: GameState, input: Input, dt: number): void {
       p.x += (dx / dist) * move;
       p.y += (dy / dist) * move;
     }
+    p.keyVX = p.keyVY = 0;
   } else {
     let mx = clamp(input.moveX, -1, 1);
     let my = clamp(input.moveY, -1, 1);
@@ -321,8 +336,10 @@ function movePlayer(state: GameState, input: Input, dt: number): void {
       mx /= len;
       my /= len;
     }
-    p.x += mx * speed * dt;
-    p.y += my * speed * dt;
+    p.keyVX = rampSpeed(p.keyVX, mx * speed, dt);
+    p.keyVY = rampSpeed(p.keyVY, my * speed, dt);
+    p.x += p.keyVX * dt;
+    p.y += p.keyVY * dt;
   }
   p.x = clamp(p.x, PLAYER_MARGIN_X, WORLD_W - PLAYER_MARGIN_X);
   p.y = clamp(p.y, PLAYER_MIN_Y, PLAYER_MAX_Y);

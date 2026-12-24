@@ -32,6 +32,11 @@ export const TELEGRAPH_S = 0.5;
 
 export const PLAYER_SPEED = 175;
 export const FOCUS_SPEED = 72;
+/**
+ * Keyboard speed eases up with this time constant (95% after three), so a tap nudges the ship
+ * a fraction of a pixel for fine dodging; letting go stops it at once.
+ */
+export const MOVE_RAMP_S = 0.025;
 /** The ship stays in the lower part of the table, below where enemies enter. */
 export const PLAYER_MIN_Y = 140;
 export const PLAYER_MAX_Y = WORLD_H - 18;
@@ -186,7 +191,14 @@ export interface Group {
 export interface Player {
   x: number;
   y: number;
+  /** Position before the latest tick, so the ship can be drawn between ticks. */
+  prevX: number;
+  prevY: number;
+  /** Smoothed horizontal speed, for the ship's bank. */
   vx: number;
+  /** Keyboard velocity, px/s per axis (ramps up; zero when the keys are let go). */
+  keyVX: number;
+  keyVY: number;
   lives: number;
   power: number;
   invuln: number;
