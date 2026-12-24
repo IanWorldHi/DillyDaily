@@ -33,19 +33,40 @@
   outline: none;
 }
 
+/* Only the art moves (the button stays put), so a lifting card never slides out from under the
+   pointer. */
 .dd-hand__lift {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 12px;
   transform-origin: 50% 100%;
-  transition: transform 0.18s ease-out;
+  transition:
+    transform 0.18s ease-out,
+    translate 0.12s ease-out,
+    box-shadow 0.18s ease-out;
   pointer-events: none;
+}
+
+/* Hover only peeks; the selection changes on click (or arrow keys). */
+.dd-hand__slot:hover:not(.dd-hand__slot--selected) .dd-hand__lift {
+  translate: 0 -8px;
+}
+
+/* The selected card stays raised in a framed white band (ink | card colour | ink) with an accent
+   glow until another is picked. The ink edges make the band read on light tables, the band itself
+   on dark ones, and it never blends into a card back of the accent's colour. */
+.dd-hand__slot--selected .dd-hand__lift {
+  box-shadow:
+    0 0 0 3px var(--dd-ink),
+    0 0 0 8px var(--dd-card),
+    0 0 0 11px var(--dd-ink),
+    0 0 24px 12px var(--dd-accent);
 }
 
 .dd-hand__slot:focus-visible .dd-hand__lift {
   outline: 3px solid var(--dd-focus);
-  outline-offset: 3px;
+  outline-offset: 14px;
 }
 
 .dd-hand__scale {
