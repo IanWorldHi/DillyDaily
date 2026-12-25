@@ -52,4 +52,5 @@ pair at 4.5:1 and the focus rings at 3:1. These shades were darkened within thei
 Card backs keep the original shades (no text sits on them). Tokens added beyond the table above:
 `--dd-on-ribbon` (pocket-light #fffaf0, pocket-dark #07060f, ink-paper #fafafa, midnight #f2efe6),
 `--dd-focus` (ring on the table: #1d1b16 / #33e1ff / #fafafa / #f4a62a), `--dd-focus-card` (ring
-inside cards and panels: #1d1b16 / #c81d76 / #cf2e24 / #1f6db0) and `--dd-title-shadow`.
+inside cards and panels: #1d1b16 / #c81d76 / #cf2e24 / #1f6db0), `--dd-played` (face of a played
+card, a light tint of the card back: #dde8c8 / #ddd6f0 / #f8d9d5 / #f6d5cc) and `--dd-title-shadow`.

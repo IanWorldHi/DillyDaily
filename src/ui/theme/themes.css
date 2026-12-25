@@ -21,6 +21,7 @@
   --dd-on-accent: #1d1b16;
   --dd-back: #3d6620;
   --dd-back-line: #2f4f16;
+  --dd-played: #dde8c8;
   --dd-ribbon: #b53d27; /* adjusted from #c8462f */
   --dd-on-ribbon: #fffaf0;
   --dd-button: #3d6620;
@@ -48,6 +49,7 @@
   --dd-on-accent: #07060f;
   --dd-back: #2a2547;
   --dd-back-line: #ff3d9a;
+  --dd-played: #ddd6f0;
   --dd-ribbon: #ff3d9a;
   --dd-on-ribbon: #07060f;
   --dd-button: #2a2547;
@@ -75,6 +77,7 @@
   --dd-on-accent: #fafafa;
   --dd-back: #e63a2e;
   --dd-back-line: #b52a20;
+  --dd-played: #f8d9d5;
   --dd-ribbon: #141414;
   --dd-on-ribbon: #fafafa;
   --dd-button: #2a2a2a;
@@ -102,6 +105,7 @@
   --dd-on-accent: #101820;
   --dd-back: #ec4b3c;
   --dd-back-line: #b8352a;
+  --dd-played: #f6d5cc;
   --dd-ribbon: #101820;
   --dd-on-ribbon: #f2efe6;
   --dd-button: #1f6db0; /* adjusted from #2b8ad9 */

@@ -69,13 +69,28 @@ describe('Hand view', () => {
     expect(krillion).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('keeps the clicked card selected while the mouse hovers others', async () => {
+  it('selects the hovered card and keeps it after the mouse leaves', async () => {
+    await seed({ settings: { dailies: ['wordle', 'krillion', 'geoguessr'] } });
+    const user = userEvent.setup();
+    const hand = await renderHand();
+    const [, , geo] = within(hand).getAllByRole('tab');
+
+    await user.hover(geo!);
+    expect(geo).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: /GeoGuessr/ })).toBeInTheDocument();
+    await user.unhover(geo!);
+    expect(geo).toHaveAttribute('aria-selected', 'true');
+    expect(geo).not.toHaveClass('dd-hand__slot--locked');
+  });
+
+  it('locks the clicked card while the mouse hovers others', async () => {
     await seed({ settings: { dailies: ['wordle', 'krillion', 'geoguessr'] } });
     const user = userEvent.setup();
     const hand = await renderHand();
     const [wordle, krillion, geo] = within(hand).getAllByRole('tab');
 
     await user.click(krillion!);
+    expect(krillion).toHaveClass('dd-hand__slot--locked');
     await user.hover(geo!);
     await user.hover(wordle!);
     expect(krillion).toHaveAttribute('aria-selected', 'true');
@@ -83,7 +98,30 @@ describe('Hand view', () => {
 
     await user.click(geo!);
     expect(geo).toHaveAttribute('aria-selected', 'true');
-    expect(krillion).toHaveAttribute('aria-selected', 'false');
+    expect(geo).toHaveClass('dd-hand__slot--locked');
+    expect(krillion).not.toHaveClass('dd-hand__slot--locked');
+  });
+
+  it('unlocks the locked card when it is clicked again', async () => {
+    await seed({ settings: { dailies: ['wordle', 'krillion', 'geoguessr'] } });
+    const user = userEvent.setup();
+    const hand = await renderHand();
+    const [wordle, krillion, geo] = within(hand).getAllByRole('tab');
+
+    await user.click(krillion!);
+    await user.click(krillion!);
+    expect(krillion).not.toHaveClass('dd-hand__slot--locked');
+    // Still shown until the mouse picks another card.
+    expect(krillion).toHaveAttribute('aria-selected', 'true');
+    await user.hover(wordle!);
+    expect(wordle).toHaveAttribute('aria-selected', 'true');
+
+    // With a card locked, the arrow keys carry the lock along.
+    await user.click(krillion!);
+    krillion!.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(geo).toHaveAttribute('aria-selected', 'true');
+    expect(geo).toHaveClass('dd-hand__slot--locked');
   });
 
   it('opens the game in a new tab on double-click', async () => {
@@ -110,8 +148,11 @@ describe('Hand view', () => {
     const hand = await renderHand();
     const [krillion, noLink] = within(hand).getAllByRole('tab');
 
+    // A double-click opens the game and leaves its card locked.
+    expect(krillion).toHaveAttribute('aria-selected', 'true');
     await user.dblClick(krillion!);
     expect(krillion).toHaveAttribute('aria-selected', 'true');
+    expect(krillion).toHaveClass('dd-hand__slot--locked');
     expect(open).toHaveBeenCalledWith('https://krillion.io', '_blank', 'noopener,noreferrer');
 
     open.mockClear();

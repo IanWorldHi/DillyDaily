@@ -63,6 +63,11 @@
   text-overflow: ellipsis;
 }
 
+/* Played cards are face-up on a tint of the card back, so plain white is left to the locked card. */
+.dd-card--up {
+  background: var(--dd-played);
+}
+
 .dd-card--back {
   background-color: var(--dd-back);
   background-image:

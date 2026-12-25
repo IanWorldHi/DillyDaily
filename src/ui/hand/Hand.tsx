@@ -13,8 +13,18 @@ export interface HandCard {
 
 interface Props {
   cards: HandCard[];
+  /** The card raised and shown in the panel. */
   selectedId: string;
-  onSelect: (gameId: string) => void;
+  /** The card clicked to lock it (drawn inverted), or null when hovering picks the card. */
+  lockedId: string | null;
+  /** A click: locks a card, or unlocks the locked one. */
+  onToggleLock: (gameId: string) => void;
+  /** A double-click: locks the card (and the game opens). */
+  onLock: (gameId: string) => void;
+  /** The mouse moved onto a card (mouse only, not touch). */
+  onHover: (gameId: string) => void;
+  /** Arrow keys moved to a card. */
+  onMove: (gameId: string) => void;
   panelId: string;
   /** Prefix for the card tab ids (see handTabId), so the panel can point back at its tab. */
   idBase: string;
@@ -24,8 +34,22 @@ interface Props {
 
 export const handTabId = (base: string, gameId: string) => `${base}-${gameId}`;
 
-/** Today's dailies as a fanned hand of cards. A tablist: arrows move, the panel shows the pick. */
-export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360 }: Props) {
+/**
+ * Today's dailies as a fanned hand of cards. A tablist: hovering or the arrows pick a card for the
+ * panel, and a click locks it there (inverted) until it is clicked again.
+ */
+export function Hand({
+  cards,
+  selectedId,
+  lockedId,
+  onToggleLock,
+  onLock,
+  onHover,
+  onMove,
+  panelId,
+  idBase,
+  width = 360,
+}: Props) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const { poses, scale, contentWidth, scrolls } = fanLayout(cards.length, width);
 
@@ -48,7 +72,7 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
     const id = next === null ? undefined : cards[next]?.game.id;
     if (!id) return;
     e.preventDefault();
-    onSelect(id);
+    onMove(id);
     refs.current.get(id)?.focus();
   };
 
@@ -73,6 +97,7 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
         {cards.map(({ game, result }, i) => {
           const pose = poses[i] ?? { x: 0, y: 0, rotate: 0 };
           const selected = game.id === selectedId;
+          const locked = game.id === lockedId;
           const status = result
             ? `played, ${result.failed ? 'failed' : result.display}`
             : 'not played yet';
@@ -90,7 +115,13 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
               aria-controls={panelId}
               aria-label={`${game.name}: ${status}`}
               tabIndex={selected ? 0 : -1}
-              className={selected ? 'dd-hand__slot dd-hand__slot--selected' : 'dd-hand__slot'}
+              className={[
+                'dd-hand__slot',
+                selected && 'dd-hand__slot--selected',
+                locked && 'dd-hand__slot--locked',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               style={{
                 left: pose.x,
                 width: 112 * scale,
@@ -98,8 +129,17 @@ export function Hand({ cards, selectedId, onSelect, panelId, idBase, width = 360
                 zIndex: selected ? cards.length + 1 : i + 1,
                 transform: `translateY(${pose.y}px) rotate(${pose.rotate}deg)`,
               }}
-              onClick={() => onSelect(game.id)}
-              onDoubleClick={() => openGame(game.url)}
+              onClick={(e) => {
+                // The second click of a double-click (detail 2) is left to onDoubleClick.
+                if (e.detail < 2) onToggleLock(game.id);
+              }}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') onHover(game.id);
+              }}
+              onDoubleClick={() => {
+                onLock(game.id);
+                openGame(game.url);
+              }}
               onKeyDown={onKeyDown}
             >
               <span
