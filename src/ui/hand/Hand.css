@@ -47,14 +47,15 @@
   pointer-events: none;
 }
 
-/* Hover only peeks; the selection changes on click (or arrow keys). */
+/* While a card is locked, hovering the others only peeks them up. (Unlocked, hovering raises the
+   hovered card as the selection.) */
 .dd-hand__slot:hover:not(.dd-hand__slot--selected) .dd-hand__lift {
   translate: 0 -8px;
 }
 
-/* The selected card stays raised with its colours inverted (the card colour and the back colour
-   swap) until it is clicked again or another is picked. */
-.dd-hand__slot--selected .dd-card--back {
+/* A clicked (locked) card stays raised with its colours inverted (the card colour and the back
+   colour swap) until it is clicked again. */
+.dd-hand__slot--locked .dd-card--back {
   background-color: var(--dd-card);
   background-image:
     repeating-linear-gradient(
@@ -69,9 +70,9 @@
     );
 }
 
-.dd-hand__slot--selected .dd-card__short,
-.dd-hand__slot--selected .dd-card__emblem,
-.dd-hand__slot--selected .dd-card--up {
+.dd-hand__slot--locked .dd-card__short,
+.dd-hand__slot--locked .dd-card__emblem,
+.dd-hand__slot--locked .dd-card--up {
   background: var(--dd-back);
   color: var(--dd-card);
 }

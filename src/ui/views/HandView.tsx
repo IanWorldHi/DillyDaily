@@ -14,8 +14,9 @@ import './views.css';
 export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKey }) {
   const { settings, results } = snapshot;
   const panelId = useId();
-  // undefined: not chosen yet (use the default pick); null: the player unselected every card.
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  // The card picked by hovering or the arrow keys, and the card clicked to lock it there.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [locked, setLocked] = useState<string | null>(null);
 
   const cards: HandCard[] = trackedGames(settings).map((game) => ({
     game,
@@ -55,12 +56,31 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
     cards.map((c) => c.game.id),
     today,
   );
-  // Default pick: the first card still to play, else the first card.
+  // A locked card wins; else the picked one; by default the first card still to play.
+  const lockedCard = cards.find((c) => c.game.id === locked);
   const selected =
-    picked === null
-      ? null
-      : (cards.find((c) => c.game.id === picked) ?? cards.find((c) => !c.result) ?? cards[0]);
+    lockedCard ??
+    cards.find((c) => c.game.id === picked) ??
+    cards.find((c) => !c.result) ??
+    cards[0];
+  if (!selected) return null; // unreachable: cards is non-empty here
   const tabBase = `${panelId}-hand`;
+
+  const toggleLock = (id: string) => {
+    if (lockedCard?.game.id === id) {
+      // Unlocking keeps the card shown until the mouse picks another.
+      setLocked(null);
+      setPicked(id);
+    } else setLocked(id);
+  };
+  const pick = (id: string) => {
+    if (!lockedCard) setPicked(id);
+  };
+  // The arrow keys move the lock along with them; unlocked they just pick.
+  const move = (id: string) => {
+    if (lockedCard) setLocked(id);
+    else setPicked(id);
+  };
 
   return (
     <>
@@ -85,25 +105,23 @@ export function HandView({ snapshot, today }: { snapshot: Snapshot; today: DayKe
       </div>
       <Hand
         cards={cards}
-        selectedId={selected?.game.id ?? null}
-        onSelect={setPicked}
+        selectedId={selected.game.id}
+        lockedId={lockedCard?.game.id ?? null}
+        onToggleLock={toggleLock}
+        onLock={setLocked}
+        onHover={pick}
+        onMove={move}
         panelId={panelId}
         idBase={tabBase}
       />
-      {selected ? (
-        <DetailPanel
-          id={panelId}
-          labelledBy={handTabId(tabBase, selected.game.id)}
-          game={selected.game}
-          today={selected.result}
-          results={results}
-          todayKey={today}
-        />
-      ) : (
-        <Panel id={panelId} className="dd-view-card">
-          <p>Pick a card to see today’s score, your streak and how you compare.</p>
-        </Panel>
-      )}
+      <DetailPanel
+        id={panelId}
+        labelledBy={handTabId(tabBase, selected.game.id)}
+        game={selected.game}
+        today={selected.result}
+        results={results}
+        todayKey={today}
+      />
       <PasteBox games={allGames(settings)} />
     </>
   );
